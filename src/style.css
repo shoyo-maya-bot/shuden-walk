@@ -7,7 +7,7 @@
   --line: #2a3566;
   --text: #eef1ff;
   --muted: #a5aed6;
-  --faint: #7480b3;
+  --faint: #8a95c6;
   --lamp: #ffb547;
   --lamp-ink: #2a1a00;
   --shelter: #38d39f;
@@ -112,7 +112,7 @@ select {
 
 .badge {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 3px 8px;
   border-radius: 999px;
   white-space: nowrap;
@@ -290,7 +290,7 @@ input[type="range"] {
 }
 
 .point-label {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 
@@ -357,7 +357,7 @@ input[type="range"] {
 }
 
 .stat-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--faint);
 }
 
@@ -406,7 +406,7 @@ input[type="range"] {
 .tick {
   position: absolute;
   top: 10px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--faint);
   transform: translateX(-50%);
 }
@@ -484,7 +484,7 @@ input[type="range"] {
 
 .chip {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 7px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -533,7 +533,7 @@ input[type="range"] {
 
 .tip-kicker {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--shelter);
 }
 
@@ -548,7 +548,7 @@ input[type="range"] {
 }
 
 .tip-source {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 
@@ -577,6 +577,47 @@ input[type="range"] {
   cursor: pointer;
 }
 
+.cp.cp-ev {
+  background: var(--evac);
+  color: #00203a;
+  border-color: #eef8ff;
+  box-shadow: 0 0 0 3px rgba(124, 198, 255, 0.25);
+}
+
+.cp-hazards {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cp-warn {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.warnings:empty {
+  display: none;
+}
+
+.warnings .warn {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 122, 122, 0.6);
+  background: rgba(255, 122, 122, 0.1);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.data-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--danger);
+  background: rgba(255, 122, 122, 0.14);
+  color: var(--text);
+  font-size: 13px;
+}
+
 .cp-item:hover {
   border-color: var(--shelter);
 }
@@ -598,7 +639,7 @@ input[type="range"] {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--faint);
   align-items: center;
 }
@@ -628,10 +669,10 @@ input[type="range"] {
 .poi-dot {
   display: inline-grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
   border: 2px solid #fff;
   color: #0b1020;
@@ -657,7 +698,7 @@ input[type="range"] {
 
 .poi-list li {
   display: grid;
-  grid-template-columns: 24px 1fr auto;
+  grid-template-columns: 28px 1fr auto;
   gap: 8px;
   align-items: center;
   font-size: 13px;
@@ -827,7 +868,28 @@ input[type="range"] {
   color: var(--lamp);
 }
 
+/* 押しやすい大きさ（44px 角） */
 .leaflet-bar a,
+.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.leaflet-control-layers-toggle,
+.leaflet-touch .leaflet-control-layers-toggle {
+  width: 44px;
+  height: 44px;
+}
+
+.map-btn {
+  min-height: 44px;
+}
+
 .leaflet-control-layers {
   background: var(--card);
   color: var(--text);
@@ -841,10 +903,10 @@ input[type="range"] {
 .leaflet-container .leaflet-control-attribution {
   background: rgba(11, 16, 32, 0.82);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
-.leaflet-control-attribution a {
+.leaflet-container .leaflet-control-attribution a {
   color: var(--text);
 }
 
@@ -888,20 +950,32 @@ input[type="range"] {
 }
 
 .map-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: center;
   max-width: 260px;
   background: rgba(11, 16, 32, 0.86);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 6px 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 
-.map-legend > span {
+.map-legend summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  color: var(--text);
+}
+
+.lg-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  padding-bottom: 4px;
+}
+
+.lg-body > span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -924,13 +998,13 @@ input[type="range"] {
 
 .lg-note {
   color: var(--faint);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .cp.cp-sm {
-  width: 18px;
-  height: 18px;
-  font-size: 10px;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
   border-radius: 6px;
   border-width: 1px;
   box-shadow: none;
@@ -981,9 +1055,8 @@ input[type="range"] {
   }
 
   .map-legend {
-    max-width: 200px;
-    font-size: 10.5px;
-    padding: 4px 8px;
+    max-width: 220px;
+    padding: 2px 10px;
   }
 
   .map-legend .lg-note {

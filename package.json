@@ -18,7 +18,7 @@
     "screenshot": "node --env-file-if-exists=.env scripts/screenshot.mjs"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "dependencies": {
     "leaflet": "1.9.4"

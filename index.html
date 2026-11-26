@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="終電を逃した夜、歩いて帰る道と、途中で寄れる避難所・24 時間の店・トイレを地図で下見する。" />
+    <meta name="description" content="終電を逃した夜に歩いて帰る道を下見する地図。道の近くの指定緊急避難場所と、途中で休めそうなトイレ・24 時間の店・公園を確かめられる。" />
     <meta name="theme-color" content="#0b1020" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <title>終電ウォーク</title>
@@ -21,6 +21,7 @@
           </div>
           <span class="badge badge-sample" id="sample-badge" hidden>サンプル表示</span>
         </header>
+        <p class="data-error" id="data-error" role="alert" hidden></p>
 
         <section class="card" aria-labelledby="h-route">
           <h2 id="h-route"><span class="step">1</span>帰り道を決める</h2>
@@ -48,14 +49,15 @@
           </div>
         </section>
 
-        <section class="card mission" aria-labelledby="h-mission" aria-live="polite">
+        <section class="card mission" aria-labelledby="h-mission">
           <h2 id="h-mission"><span class="step">2</span>帰宅ミッション</h2>
           <div id="mission-empty" class="empty">出発地と目的地を置くと、距離・時間・カロリーの見込みが出ます。</div>
           <div id="mission-body" hidden>
+            <div id="mission-result" aria-live="polite">
             <p class="mission-title" id="band-title"></p>
             <div class="stats">
               <div class="stat"><span class="stat-label" id="dist-label">道のりの目安</span><span class="stat-value" id="stat-dist"></span></div>
-              <div class="stat"><span class="stat-label">休憩こみの時間</span><span class="stat-value" id="stat-time"></span></div>
+              <div class="stat"><span class="stat-label">休憩こみ時間</span><span class="stat-value" id="stat-time"></span></div>
               <div class="stat"><span class="stat-label">消費カロリー</span><span class="stat-value" id="stat-kcal"></span></div>
             </div>
             <p class="sub" id="stat-sub"></p>
@@ -63,12 +65,14 @@
               <div class="meter-track"><div class="meter-fill" id="meter-fill"></div><span class="tick tick-10">10 km</span><span class="tick tick-20">20 km</span></div>
             </div>
             <p class="band-message" id="band-message"></p>
+            </div>
             <fieldset class="segmented">
               <legend class="visually-hidden">経路の出し方</legend>
               <button type="button" aria-pressed="true" data-mode="straight">直線（目安）</button>
               <button type="button" aria-pressed="false" data-mode="walk">徒歩ルート（試用）</button>
             </fieldset>
-            <p class="status" id="route-status"></p>
+            <p class="note">「徒歩ルート（試用）」を押すと、出発地と目的地の座標（約 1 m 単位に丸めたもの）を外部のルーティングサーバー（FOSSGIS）に送ります。</p>
+            <p class="status" id="route-status" role="status"></p>
             <div class="row">
               <label class="field grow"
                 ><span>歩く速さ</span>
@@ -105,7 +109,8 @@
         </section>
 
         <section class="card" aria-labelledby="h-cp">
-          <h2 id="h-cp"><span class="step">4</span>チェックポイント（避難所）</h2>
+          <h2 id="h-cp"><span class="step">4</span>チェックポイント（経路の近くの避難場所）</h2>
+          <p class="hint">経路の近くにある指定緊急避難場所を、知っておくための目印として並べます。ここに行けば安全という意味ではありません。災害が起きたときは、その災害に対応した指定緊急避難場所へ避難し、自治体の情報に従ってください。</p>
           <div class="row">
             <label class="field grow"
               ><span>経路からの距離</span>
@@ -116,15 +121,29 @@
                 <option value="1000">1 km 以内</option>
               </select></label
             >
-            <label class="check"><input type="checkbox" id="quake-only" /> 地震に対応した緊急避難場所だけ</label>
+            <label class="field grow"
+              ><span>対象の災害</span>
+              <select id="hazard">
+                <option value="earthquake" selected>地震</option>
+                <option value="fire">大規模な火事</option>
+                <option value="flood">洪水</option>
+                <option value="inlandFlood">内水氾濫</option>
+                <option value="stormSurge">高潮</option>
+                <option value="tsunami">津波</option>
+                <option value="landslide">土砂災害</option>
+                <option value="volcano">火山</option>
+                <option value="all">種類を問わない（指定避難所も含む）</option>
+              </select></label
+            >
           </div>
+          <div class="warnings" id="cp-warnings"></div>
           <p class="sub" id="cp-summary"></p>
           <ol class="cp-list" id="cp-list"></ol>
         </section>
 
         <section class="card" aria-labelledby="h-near">
           <h2 id="h-near"><span class="step">5</span>周辺を探す（OpenStreetMap）</h2>
-          <p class="hint">「いまここ」（経路が無いときは地図の中心）の周りのトイレ・24 時間の店・休める場所を、押したときだけ OpenStreetMap に問い合わせます。</p>
+          <p class="hint">「いまここ」（経路が無いときは地図の中心）の周りのトイレ・24 時間の店・休める場所を、押したときだけ OpenStreetMap に問い合わせます。押すと、その座標（約 10 m 単位に丸めたもの）を外部の Overpass API のサーバーに送ります。</p>
           <div class="row">
             <label class="field grow"
               ><span>範囲</span>
@@ -141,9 +160,9 @@
             <label class="check"><input type="checkbox" data-cat="store24" checked /><span class="poi-dot poi-store24">24</span>24 時間の店</label>
             <label class="check"><input type="checkbox" data-cat="rest" checked /><span class="poi-dot poi-rest">休</span>休める場所</label>
           </div>
-          <p class="status" id="poi-status"></p>
+          <p class="status" id="poi-status" role="status"></p>
           <ul class="poi-list" id="poi-list"></ul>
-          <p class="note">OSM の「24 時間」はボランティアの登録で、いま開いているとは限りません。また、災害時帰宅支援ステーションかどうかは、お店の入口のステッカーで確かめてください。</p>
+          <p class="note">OSM の「24 時間」はボランティアの登録で、いま開いているとは限りません。公園は夜に閉まるところもあります。また、災害時帰宅支援ステーションかどうかは、お店の入口のステッカーで確かめてください。</p>
         </section>
 
         <section class="card" aria-labelledby="h-memo">

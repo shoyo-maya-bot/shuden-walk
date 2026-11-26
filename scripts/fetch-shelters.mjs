@@ -6,7 +6,7 @@
 //   npm run data:sample   … 同梱の架空のサンプル（tests/fixtures/gsi/）から public/data/shelters-sample.geojson を作る
 //
 // 取得できないとき（ネットワークがない・サイトが止まっている）は、今ある shelters.geojson をそのまま残す。
-// まだ無ければ架空のサンプルを shelters.geojson として書き出し、画面は「サンプル」と表示する。
+// まだ無ければエラーで終わる（架空のサンプルを本物のデータの場所に書き出さない。サンプルは ?demo=1 のときだけ使う）。
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -120,17 +120,22 @@ try {
   );
   await write(outReal, collection);
   console.log(
-    `gsi: 入力 ${stats.input} 件 / まとめた ${stats.merged} 件 / 落とした ${stats.skipped} 件 → ${stats.output} 件（public/data/shelters.geojson）`,
+    `gsi: 入力 ${stats.input} 件 / まとめた ${stats.merged} 件 / 落とした ${stats.skipped} 件 / 位置のずれでまとめなかった ${stats.conflicts} 組 → ${stats.output} 件（public/data/shelters.geojson）`,
   );
+  for (const c of stats.conflictList) {
+    console.warn(
+      `  位置のずれ ${c.distanceM} m: ${c.name}（${c.address}）… 両方に注記し、チェックポイントの候補から外します`,
+    );
+  }
 } catch (error) {
   console.warn(`国土地理院のデータを取得できませんでした: ${error instanceof Error ? error.message : error}`);
   try {
     await readFile(outReal);
     console.warn("今ある public/data/shelters.geojson をそのまま使います。");
   } catch {
-    await write(outReal, sample);
-    console.warn(
-      "public/data/shelters.geojson が無いので、架空のサンプルを書き出しました（画面は「サンプル」と表示）。",
+    console.error(
+      "public/data/shelters.geojson がありません。ネットワークにつながる環境で npm run data をやり直してください。",
     );
+    process.exitCode = 1;
   }
 }

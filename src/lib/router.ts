@@ -2,9 +2,12 @@
 // 押したときだけ 1 回送る。使えないときは直線に戻る。
 import { isLonLat, type LonLat } from "./geo.ts";
 
+/** 外部に送る座標の桁数（小数 5 桁 ≒ 約 1 m 単位） */
+export const ROUTE_COORD_DIGITS = 5;
+
 /** OSRM の route サービスの URL を作る。base は `.../route/v1/<profile>` まで */
 export function buildRouteUrl(base: string, from: LonLat, to: LonLat): string {
-  const coord = (p: LonLat) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
+  const coord = (p: LonLat) => `${p[0].toFixed(ROUTE_COORD_DIGITS)},${p[1].toFixed(ROUTE_COORD_DIGITS)}`;
   const trimmed = base.replace(/\/+$/, "");
   return `${trimmed}/${coord(from)};${coord(to)}?overview=full&geometries=geojson&steps=false&alternatives=false`;
 }
@@ -43,17 +46,29 @@ export function parseRoute(json: unknown): WalkRoute | null {
  */
 export class RateGate {
   private last = Number.NEGATIVE_INFINITY;
+  /**
+   * @param store 前回送った時刻を保存する先（localStorage など）。渡すと、ページを開き直しても間隔が効く
+   */
   constructor(
     private readonly minIntervalMs: number,
     private readonly now: () => number = () => Date.now(),
+    private readonly store?: { get(): string | null; set(value: string): void },
   ) {}
+
+  private lastSent(): number {
+    const saved = Number(this.store?.get() ?? Number.NaN);
+    // 未来の時刻が保存されていたら（端末の時計が戻ったなど）、今送ったものとみなす
+    const fromStore = Number.isFinite(saved) ? Math.min(saved, this.now()) : Number.NEGATIVE_INFINITY;
+    return Math.max(this.last, fromStore);
+  }
 
   /** 送ってよければ 0 を返して記録する。だめなら待ち時間（ms） */
   take(): number {
     const t = this.now();
-    const wait = this.last + this.minIntervalMs - t;
+    const wait = this.lastSent() + this.minIntervalMs - t;
     if (wait > 0) return Math.ceil(wait);
     this.last = t;
+    this.store?.set(String(t));
     return 0;
   }
 }

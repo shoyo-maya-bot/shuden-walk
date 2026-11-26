@@ -2,15 +2,18 @@ import "leaflet/dist/leaflet.css";
 import "./style.css";
 import L from "leaflet";
 import {
+  OSM_ATTRIBUTION,
   OVERPASS_INTERVAL_MS,
   OVERPASS_URL,
   PRIMARY_TILE,
+  ROUTER_ATTRIBUTION,
   ROUTER_INTERVAL_MS,
   ROUTER_LABEL,
   ROUTER_URL,
   SECONDARY_TILE,
 } from "./config.ts";
-import { type Along, alongRoute, nextCheckpoint, pickCheckpoints } from "./lib/corridor.ts";
+import { type Along, alongRoute, pickCheckpoints } from "./lib/corridor.ts";
+import { findGaps, type HazardFilter, missingAlongRoute, selectCandidates } from "./lib/coverage.ts";
 import { escapeHtml, formatDistance, formatDuration, formatKcal, riceballs } from "./lib/format.ts";
 import { haversine, type LonLat, lineLength, pointAlong } from "./lib/geo.ts";
 import { formatHash, parseHash } from "./lib/hash.ts";
@@ -20,14 +23,23 @@ import {
   cacheKey,
   POI_LABELS,
   type Poi,
+  PoiCache,
   type PoiCategory,
   parseOverpass,
   sortByDistance,
 } from "./lib/overpass.ts";
+import { acceptShelters, poiFallback, shelterFiles } from "./lib/policy.ts";
 import { PRESETS } from "./lib/presets.ts";
 import { buildRouteUrl, parseRoute, RateGate, type WalkRoute } from "./lib/router.ts";
-import { HAZARD_LABELS, parseShelterCollection, type ShelterCollection, type ShelterFeature } from "./lib/shelters.ts";
+import {
+  HAZARD_LABELS,
+  type Hazard,
+  parseShelterCollection,
+  type ShelterCollection,
+  type ShelterFeature,
+} from "./lib/shelters.ts";
 import { TIPS, tipFor } from "./lib/tips.ts";
+import { countPassed, distanceScale, nextIndex, positionLabel } from "./lib/walk.ts";
 
 // ---- 起動時の設定 ----
 const params = new URLSearchParams(location.search);
@@ -60,6 +72,13 @@ const store = {
     }
   },
 };
+const sessionKv = (() => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+})();
 
 // ---- 状態 ----
 interface State {
@@ -75,7 +94,7 @@ interface State {
   pace: PaceId;
   weight: number;
   buffer: number;
-  quakeOnly: boolean;
+  hazard: HazardFilter;
   shelters: ShelterFeature[];
   shelterMeta?: ShelterCollection["meta"];
   checkpoints: Along<ShelterFeature>[];
@@ -94,7 +113,7 @@ const state: State = {
   pace: savedPace === "slow" || savedPace === "brisk" ? savedPace : "normal",
   weight: Number(store.get("weight")) || 60,
   buffer: 300,
-  quakeOnly: false,
+  hazard: "earthquake",
   shelters: [],
   checkpoints: [],
   pois: [],
@@ -110,8 +129,25 @@ const map = L.map("map", { zoomControl: false, preferCanvas: true, attributionCo
 L.control.zoom({ position: "topright" }).addTo(map);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
 map.attributionControl.addAttribution(
-  '避難所: <a href="https://www.gsi.go.jp/bousaichiri/hinanbasho.html" target="_blank" rel="noopener">国土地理院</a>（加工）',
+  '避難所: <a href="https://www.gsi.go.jp/bousaichiri/hinanbasho.html" target="_blank" rel="noopener">国土地理院</a>のデータを加工して作成',
 );
+
+/** 帰属表示を、出しているあいだだけ付ける（同じものを二重に足さない） */
+const attributionOn = new Set<string>();
+function setAttribution(text: string, on: boolean) {
+  if (on && !attributionOn.has(text)) {
+    map.attributionControl.addAttribution(text);
+    attributionOn.add(text);
+  } else if (!on && attributionOn.has(text)) {
+    map.attributionControl.removeAttribution(text);
+    attributionOn.delete(text);
+  }
+}
+/** OSM 由来のデータ（周辺の場所・徒歩ルート）を出しているあいだは、タイルを切り替えても OSM の帰属表示を出す */
+function syncOsmAttribution() {
+  setAttribution(OSM_ATTRIBUTION, state.pois.length > 0 || isWalkRoute());
+  setAttribution(ROUTER_ATTRIBUTION, isWalkRoute());
+}
 
 const makeTiles = (t: typeof PRIMARY_TILE) =>
   L.tileLayer(t.url, { attribution: t.attribution, maxZoom: t.maxZoom, crossOrigin: false });
@@ -144,12 +180,17 @@ nightControl.onAdd = () => {
 nightControl.addTo(map);
 if (store.get("night") !== "0") map.getContainer().classList.add("night");
 
-// 凡例（左下）
-const legend = new L.Control({ position: "bottomleft" });
+// 凡例（左上。右下の帰属表示と重ならないように）
+const legend = new L.Control({ position: "topleft" });
 legend.onAdd = () => {
-  const div = L.DomUtil.create("div", "map-legend");
-  div.innerHTML = `<span><i class="lg-dot lg-em"></i>緊急避難場所</span><span><i class="lg-dot lg-ev"></i>避難所</span>
-    <span class="lg-note">点は拡大すると表示</span><span><span class="cp cp-sm">1</span>チェックポイント</span>`;
+  // 狭い画面では閉じておき、地図を隠さない
+  const div = L.DomUtil.create("details", "map-legend");
+  div.open = window.innerWidth > 860;
+  div.innerHTML = `<summary>凡例</summary><div class="lg-body">
+    <span><i class="lg-dot lg-em"></i>指定緊急避難場所</span><span><i class="lg-dot lg-ev"></i>指定避難所のみ</span>
+    <span class="lg-note">点は拡大すると表示</span><span><span class="cp cp-sm">1</span>チェックポイント（緊急避難場所）</span>
+    <span><span class="cp cp-sm cp-ev">1</span>（避難所のみ）</span></div>`;
+  L.DomEvent.disableClickPropagation(div);
   return div;
 };
 legend.addTo(map);
@@ -185,8 +226,15 @@ const fromMarker = L.marker([0, 0], {
   draggable: true,
   keyboard: true,
   title: "出発地",
+  zIndexOffset: 1000,
 });
-const toMarker = L.marker([0, 0], { icon: pinIcon("着", "pin-to"), draggable: true, keyboard: true, title: "目的地" });
+const toMarker = L.marker([0, 0], {
+  icon: pinIcon("着", "pin-to"),
+  draggable: true,
+  keyboard: true,
+  title: "目的地",
+  zIndexOffset: 1000,
+});
 const hereMarker = L.marker([0, 0], {
   icon: L.divIcon({
     className: "",
@@ -220,20 +268,43 @@ function toast(message: string) {
 function shelterKindsHtml(f: ShelterFeature): string {
   const k = f.properties.kinds;
   return [
-    k.includes("emergency") ? '<span class="chip chip-em">緊急避難場所</span>' : "",
-    k.includes("evacuation") ? '<span class="chip chip-ev">避難所</span>' : "",
+    k.includes("emergency") ? '<span class="chip chip-em">指定緊急避難場所</span>' : "",
+    k.includes("evacuation") ? '<span class="chip chip-ev">指定避難所</span>' : "",
   ].join("");
+}
+
+function hazardsText(f: ShelterFeature): string {
+  return f.properties.hazards.map((h) => HAZARD_LABELS[h]).join("・");
+}
+
+/** 備考・受入対象者・位置のずれなど、施設ごとの注意（なければ空） */
+function cautionsHtml(f: ShelterFeature): string {
+  const p = f.properties;
+  const out: string[] = [];
+  for (const r of p.remarks) out.push(`<p class="pop-warn">備考: ${escapeHtml(r)}</p>`);
+  if (p.accept) {
+    out.push(`<p class="pop-warn">受入対象者: ${escapeHtml(p.accept)}（だれでも受け入れる施設とは限りません）</p>`);
+  }
+  if (p.conflictM) {
+    out.push(
+      `<p class="pop-warn">国土地理院の 2 つのデータで、この施設の位置が約 ${formatDistance(p.conflictM)} ちがいます。この印の位置が正しいとは限りません。</p>`,
+    );
+  }
+  return out.join("");
 }
 
 function shelterPopup(f: ShelterFeature, extra = ""): string {
   const p = f.properties;
-  const hazards = p.hazards.map((h) => HAZARD_LABELS[h]).join("・");
+  const hazards = hazardsText(f);
+  const evacOnly = !p.kinds.includes("emergency");
   const sample = state.shelterMeta?.source === "sample" ? '<p class="pop-warn">架空のサンプルです</p>' : "";
   return `<div class="pop">
     <p class="pop-title">${escapeHtml(p.name)}</p>
     <p>${shelterKindsHtml(f)}</p>
     ${hazards ? `<p class="pop-sub">対象の災害: ${escapeHtml(hazards)}</p>` : ""}
+    ${evacOnly ? '<p class="pop-sub">指定避難所は、災害の危険がなくなるまでの一時的な避難施設です。災害発生時には、指定避難所ではなく、その災害に対応している指定緊急避難場所へ避難してください（国土地理院）。</p>' : ""}
     ${p.address ? `<p class="pop-sub">${escapeHtml(p.address)}</p>` : ""}
+    ${cautionsHtml(f)}
     ${extra}
     ${sample}
     <p class="pop-note">最新の状況は区市町村に確かめてください</p>
@@ -241,16 +312,20 @@ function shelterPopup(f: ShelterFeature, extra = ""): string {
 }
 
 // ---- 経路と計算 ----
+/** いまの経路が、取得した徒歩ルートか（出発地・目的地を動かしたら直線に戻る） */
+function isWalkRoute(): boolean {
+  return state.mode === "walk" && Boolean(state.walkRoute) && state.walkRouteKey === routeKey();
+}
+
 function currentLine(): LonLat[] | null {
   if (!state.from || !state.to) return null;
-  if (state.mode === "walk" && state.walkRoute && state.walkRouteKey === routeKey()) return state.walkRoute.line;
+  if (isWalkRoute() && state.walkRoute) return state.walkRoute.line;
   return [state.from, state.to];
 }
 
 /** 画面に出す道のり。直線のときは仮の係数をかけた目安 */
 function currentDistance(line: LonLat[]): number {
-  const len = lineLength(line);
-  return state.mode === "walk" && state.walkRoute && state.walkRouteKey === routeKey() ? len : len * DETOUR_FACTOR;
+  return lineLength(line) * distanceScale(isWalkRoute());
 }
 
 const routeKey = () => (state.from && state.to ? `${state.from.join(",")};${state.to.join(",")}` : "");
@@ -268,6 +343,7 @@ function setPoint(which: "from" | "to", p: LonLat, name?: string) {
   state.walked = 0;
   state.unlocked.clear();
   if (state.mode === "walk") state.mode = "straight";
+  syncOsmAttribution();
   history.replaceState(null, "", `${location.pathname}${location.search}${formatHash(state)}`);
   update({ fit: Boolean(state.from && state.to) });
 }
@@ -287,67 +363,104 @@ function update(opts: { fit?: boolean } = {}) {
     $("mission-body").hidden = true;
     $("walk-empty").hidden = false;
     $("walk-body").hidden = true;
+    $("cp-warnings").replaceChildren();
     renderCheckpoints();
     return;
   }
 
-  const isWalk = state.mode === "walk" && state.walkRouteKey === routeKey();
+  const isWalk = isWalkRoute();
   L.polyline(
     line.map((p) => ll(p)),
     { renderer: svgRenderer, className: isWalk ? "route route-walk" : "route route-straight", interactive: false },
   ).addTo(routeLayer);
 
-  // チェックポイント
-  const candidates = alongRoute(
-    state.shelters.filter(
-      (f) =>
-        !state.quakeOnly || (f.properties.kinds.includes("emergency") && f.properties.hazards.includes("earthquake")),
-    ),
-    (f) => f.geometry.coordinates,
-    line,
-    state.buffer,
-  );
+  // チェックポイント（選んだ災害に対応した指定緊急避難場所。受入対象者の指定・位置のずれがある施設は外す）
+  const { usable, excluded } = selectCandidates(state.shelters, state.hazard);
+  const candidates = alongRoute(usable, (f) => f.geometry.coordinates, line, state.buffer);
+  const excludedNear = alongRoute(excluded, (x) => x.feature.geometry.coordinates, line, state.buffer);
   const lineLen = lineLength(line);
+  const k = scale(line);
   // 1 km に 1 つ程度、多くても 10 か所（地図が番号で埋まらないように）
   const spacing = Math.max(1000, lineLen / 10);
   state.checkpoints = pickCheckpoints(candidates, spacing, 10);
   state.checkpoints.forEach((c, i) => {
+    const evacOnly = !c.item.properties.kinds.includes("emergency");
     L.marker(ll(c.item.geometry.coordinates), {
       icon: L.divIcon({
         className: "",
-        html: `<span class="cp">${i + 1}</span>`,
+        html: `<span class="cp${evacOnly ? " cp-ev" : ""}">${i + 1}</span>`,
         iconSize: [26, 26],
         iconAnchor: [13, 13],
       }),
-      title: `チェックポイント ${i + 1}: ${c.item.properties.name}`,
+      title: `チェックポイント ${i + 1}: ${c.item.properties.name}（${hazardsText(c.item) ? `対象の災害: ${hazardsText(c.item)}` : "指定避難所のみ"}）`,
       zIndexOffset: 500,
     })
       .bindPopup(
         shelterPopup(
           c.item,
-          `<p class="pop-sub">チェックポイント ${i + 1}・出発から ${formatDistance(c.along * scale(line))}・経路から ${formatDistance(c.offset)}</p>`,
+          `<p class="pop-sub">チェックポイント ${i + 1}・${positionLabel(c.along, lineLen, k, formatDistance)}・経路から ${formatDistance(c.offset)}</p>`,
         ),
       )
       .addTo(cpLayer);
   });
+  const what =
+    state.hazard === "all"
+      ? "避難場所・避難所"
+      : `「${HAZARD_LABELS[state.hazard as Hazard]}」に対応した指定緊急避難場所`;
   $("cp-summary").textContent =
     candidates.length === 0
-      ? `経路から ${formatDistance(state.buffer)} 以内に、条件に合う避難所は見つかりませんでした。範囲を広げてみてください。`
-      : `候補 ${candidates.length} か所から、間隔が空くように ${state.checkpoints.length} か所を選びました。`;
+      ? `経路から ${formatDistance(state.buffer)} 以内に、${what}はデータ上ありませんでした。範囲を広げるか、ほかの災害を選んでみてください。`
+      : `経路から ${formatDistance(state.buffer)} 以内の${what} ${candidates.length} か所から、間隔が空くように ${state.checkpoints.length} か所を選びました。${
+          excludedNear.length > 0
+            ? `受入対象者の指定がある施設や、位置が資料によってずれている施設 ${excludedNear.length} か所は外しています。`
+            : ""
+        }`;
+  renderWarnings(line, candidates);
   renderCheckpoints();
   renderMission(line);
   renderWalk(line);
   if (opts.fit) {
     // 狭い画面では余白を小さくして、1 段階大きく見せる
-    const pad = map.getSize().x < 500 ? 12 : 48;
-    map.fitBounds(L.latLngBounds(line.map((p) => ll(p))), { padding: [pad, pad], maxZoom: 15 });
+    // 右側の操作ボタンにピンが隠れないよう、右だけ余白を広くとる
+    const narrow = map.getSize().x < 500;
+    map.fitBounds(L.latLngBounds(line.map((p) => ll(p))), {
+      paddingTopLeft: narrow ? [16, 16] : [48, 48],
+      paddingBottomRight: narrow ? [64, 16] : [96, 48],
+      maxZoom: 15,
+    });
   }
 }
 
 /** 直線のときは道のりの目安に合わせて、経路上の距離を伸ばして見せる */
-function scale(line: LonLat[]): number {
-  const len = lineLength(line);
-  return len > 0 ? currentDistance(line) / len : 1;
+function scale(_line: LonLat[]): number {
+  return distanceScale(isWalkRoute());
+}
+
+/** データが無い区・候補が続けて無い区間を、一覧の上に知らせる */
+function renderWarnings(line: LonLat[], candidates: Along<ShelterFeature>[]) {
+  const box = $("cp-warnings");
+  box.replaceChildren();
+  const add = (text: string) => {
+    const p = document.createElement("p");
+    p.className = "warn";
+    p.textContent = text;
+    box.append(p);
+  };
+  const nearby = alongRoute(state.shelters, (f) => f.geometry.coordinates, line, 1000).map((a) => a.item);
+  const missing = missingAlongRoute(nearby, state.shelterMeta);
+  if (missing.length > 0) {
+    add(
+      `${missing.join("・")}は、国土地理院で指定緊急避難場所のデータが公開されていないため、この地図には指定緊急避難場所が出ません（指定避難所だけ）。区のホームページなどで確かめてください。`,
+    );
+  }
+  const k = scale(line);
+  const lineLen = lineLength(line);
+  const gaps = findGaps(candidates, lineLen, 2000);
+  for (const g of gaps) {
+    add(
+      `出発から ${formatDistance(g.from * k)}〜${formatDistance(g.to * k)} の区間には、条件に合う指定緊急避難場所がデータ上ありません（データの対象外の地域・未掲載・非公開の場合があります）。`,
+    );
+  }
 }
 
 function renderPoints() {
@@ -373,15 +486,15 @@ function renderMission(line: LonLat[]) {
   $("mission-body").hidden = false;
   $("band-title").textContent = band.title;
   $("band-title").dataset.band = band.id;
-  const isWalk = state.mode === "walk" && state.walkRouteKey === routeKey();
+  const isWalk = isWalkRoute();
   $("dist-label").textContent = isWalk ? "徒歩ルートの道のり" : "道のりの目安";
   $("stat-dist").textContent = formatDistance(dist);
   $("stat-time").textContent = formatDuration(e.totalMinutes);
   $("stat-kcal").textContent = formatKcal(e.kcal);
   const straight = state.from && state.to ? haversine(state.from, state.to) : 0;
   $("stat-sub").textContent = isWalk
-    ? `直線距離は ${formatDistance(straight)}。歩くだけで ${formatDuration(e.walkMinutes)}、おにぎり約 ${riceballs(e.kcal)} 個ぶん。`
-    : `直線距離 ${formatDistance(straight)} × ${DETOUR_FACTOR}（道の曲がりを見込んだ仮の係数）。歩くだけで ${formatDuration(e.walkMinutes)}、おにぎり約 ${riceballs(e.kcal)} 個ぶん。`;
+    ? `直線距離は ${formatDistance(straight)}。歩くだけで ${formatDuration(e.walkMinutes)}。カロリーは安静時の分も含み、おにぎり約 ${riceballs(e.kcal)} 個ぶん。`
+    : `直線距離 ${formatDistance(straight)} × ${DETOUR_FACTOR}（道の曲がりを見込んだ仮の係数）。歩くだけで ${formatDuration(e.walkMinutes)}。カロリーは安静時の分も含み、おにぎり約 ${riceballs(e.kcal)} 個ぶん。`;
   ($("meter-fill") as HTMLElement).style.width = `${Math.min(100, (dist / 30_000) * 100)}%`;
   $("meter-fill").dataset.band = band.id;
   $("band-message").textContent = band.message;
@@ -407,23 +520,25 @@ function renderWalk(line: LonLat[]) {
   const here = pointAlong(line, state.walked / k);
   hereMarker.setLatLng(ll(here)).addTo(map);
 
-  // 通過したチェックポイントの防災メモを開く
-  const passed = state.checkpoints.filter((c) => c.along * k <= state.walked);
+  // 通過したチェックポイントの防災メモを開く（比べるのはどちらも画面に出す道のり）
+  const at = state.checkpoints.map((c) => c.along * k);
+  const passedCount = countPassed(at, state.walked);
   let opened = false;
-  for (let i = 0; i < passed.length; i++) {
+  for (let i = 0; i < passedCount; i++) {
     const tip = tipFor(i);
     if (!state.unlocked.has(tip.id)) opened = true;
     state.unlocked.add(tip.id);
   }
-  $("cp-count").textContent = `通過 ${passed.length} / ${state.checkpoints.length}`;
-  const next = nextCheckpoint(state.checkpoints, state.walked / k);
+  $("cp-count").textContent = `通過 ${passedCount} / ${state.checkpoints.length}`;
+  const ni = nextIndex(at, state.walked);
+  const next = ni >= 0 ? state.checkpoints[ni] : undefined;
   $("next-cp").textContent = next
-    ? `次は「${next.item.properties.name}」まで ${formatDistance(next.along * k - state.walked)}`
+    ? `次は「${next.item.properties.name}」まで ${formatDistance(Math.max(0, at[ni] - state.walked))}`
     : pr.remainingM > 0
       ? `ゴールまで ${formatDistance(pr.remainingM)}`
       : "ゴール！ おつかれさまでした。";
 
-  const lastIndex = passed.length - 1;
+  const lastIndex = passedCount - 1;
   const tipEl = $("tip");
   if (lastIndex >= 0) {
     const tip = tipFor(lastIndex);
@@ -454,14 +569,21 @@ function renderCheckpoints() {
     return;
   }
   const k = scale(line);
+  const lineLen = lineLength(line);
   state.checkpoints.forEach((c, i) => {
     const li = document.createElement("li");
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "cp-item";
-    btn.innerHTML = `<span class="cp">${i + 1}</span>
-      <span class="cp-main"><span class="cp-name">${escapeHtml(c.item.properties.name)}</span>
-      <span class="cp-meta">${shelterKindsHtml(c.item)}<span>出発から ${formatDistance(c.along * k)}・経路から ${formatDistance(c.offset)}</span></span></span>`;
+    const p = c.item.properties;
+    const evacOnly = !p.kinds.includes("emergency");
+    const hazards = hazardsText(c.item);
+    const remarks = p.remarks.map((r) => `<span class="cp-warn">備考: ${escapeHtml(r)}</span>`).join("");
+    btn.innerHTML = `<span class="cp${evacOnly ? " cp-ev" : ""}">${i + 1}</span>
+      <span class="cp-main"><span class="cp-name">${escapeHtml(p.name)}</span>
+      <span class="cp-meta">${shelterKindsHtml(c.item)}<span>${positionLabel(c.along, lineLen, k, formatDistance)}・経路から ${formatDistance(c.offset)}</span></span>
+      <span class="cp-hazards">${hazards ? `対象の災害: ${escapeHtml(hazards)}` : "指定避難所のみ（災害発生時に避難する場所ではありません）"}</span>
+      ${remarks}</span>`;
     btn.addEventListener("click", () => {
       map.setView(ll(c.item.geometry.coordinates), Math.max(map.getZoom(), 15));
       let n = 0;
@@ -493,7 +615,9 @@ function renderMemo() {
 }
 
 // ---- 徒歩ルート（試用） ----
-const routerGate = new RateGate(ROUTER_INTERVAL_MS);
+const persistedTime = (key: string) => ({ get: () => store.get(key), set: (v: string) => store.set(key, v) });
+// 間隔の制限は端末に覚え、ページを開き直しても効くようにする
+const routerGate = new RateGate(ROUTER_INTERVAL_MS, undefined, persistedTime("router-last"));
 async function tryWalkRoute() {
   const status = $("route-status");
   if (!state.from || !state.to) return;
@@ -526,19 +650,21 @@ async function tryWalkRoute() {
     state.mode = "walk";
     state.walked = 0;
     state.unlocked.clear();
-    map.attributionControl.addAttribution(`経路: ${ROUTER_LABEL}（試用）`);
+    syncOsmAttribution();
     status.textContent = `${ROUTER_LABEL}（試用）の徒歩ルートです。夜道の明るさや安全までは考えていません。`;
     update({ fit: true });
   } catch (error) {
     state.mode = "straight";
+    syncOsmAttribution();
     status.textContent = `徒歩ルートを取れませんでした（${error instanceof Error ? error.message : "不明なエラー"}）。直線の目安と、経路ぞいの避難所を出しています。`;
     update();
   }
 }
 
 // ---- 周辺を探す（Overpass） ----
-const overpassGate = new RateGate(OVERPASS_INTERVAL_MS);
-const poiCache = new Map<string, Poi[]>();
+const overpassGate = new RateGate(OVERPASS_INTERVAL_MS, undefined, persistedTime("overpass-last"));
+// 取得した結果はタブを閉じるまで（最長 1 時間）覚え、同じ場所を問い合わせ直さない
+const poiCache = new PoiCache(sessionKv);
 let samplePois: Poi[] | null = null;
 
 async function loadSamplePois(): Promise<Poi[]> {
@@ -569,6 +695,15 @@ async function searchNearby() {
     status.textContent = "さっき取得した OpenStreetMap のデータを表示しています。";
     return;
   }
+  const fail = (reason: string) => {
+    state.pois = [];
+    state.poiCenter = undefined;
+    searchCircle?.remove();
+    searchCircle = null;
+    renderPois();
+    syncOsmAttribution();
+    status.textContent = `${reason}しばらくしてからもう一度押してください。`;
+  };
   const useSample = async (reason: string) => {
     const all = await loadSamplePois();
     const within = all.filter((p) => haversine(center, p.point) <= radius);
@@ -597,14 +732,15 @@ async function searchNearby() {
       signal: AbortSignal.timeout(25_000),
     });
     if (!res.ok) throw new Error(`${res.status}`);
-    const pois = parseOverpass(await res.json());
+    const pois = parseOverpass(await res.json(), { center });
     poiCache.set(key, pois);
     showPois(pois, center, radius, "osm");
     status.textContent = `OpenStreetMap から ${pois.length} 件見つかりました（${new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })} 取得）。`;
   } catch (error) {
-    await useSample(
-      `OpenStreetMap に問い合わせできませんでした（${error instanceof Error ? error.message : "不明"}）。`,
-    );
+    const reason = `OpenStreetMap に問い合わせできませんでした（${error instanceof Error ? error.message : "不明"}）。`;
+    // 架空のサンプルに切り替えるのはデモのときだけ（本番の地図に架空の場所を出さない）
+    if (poiFallback(DEMO) === "sample") await useSample(reason);
+    else fail(reason);
   }
 }
 
@@ -621,6 +757,7 @@ function showPois(pois: Poi[], center: LonLat, radius: number, source: "osm" | "
     interactive: false,
   }).addTo(map);
   renderPois();
+  syncOsmAttribution();
   // 探した範囲が画面から外れているときだけ動かす
   if (!map.getBounds().contains(searchCircle.getBounds()))
     map.fitBounds(searchCircle.getBounds(), { padding: [24, 24] });
@@ -646,8 +783,8 @@ function renderPois() {
       icon: L.divIcon({
         className: "",
         html: `<span class="${cls}">${POI_GLYPH[p.category]}</span>`,
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
       }),
       title: `${POI_LABELS[p.category]}: ${p.name}`,
     })
@@ -677,17 +814,29 @@ async function loadShelters() {
   const tryLoad = async (file: string) => {
     const res = await fetch(`${BASE}data/${file}`);
     if (!res.ok) throw new Error(String(res.status));
-    const c = parseShelterCollection(await res.json());
-    if (!c || c.features.length === 0) throw new Error("データが空です");
-    return c;
+    return parseShelterCollection(await res.json());
   };
-  let collection: ShelterCollection;
-  try {
-    collection = await tryLoad(
-      DEMO && params.get("shelters") === "sample" ? "shelters-sample.geojson" : "shelters.geojson",
-    );
-  } catch {
-    collection = await tryLoad("shelters-sample.geojson");
+  const files = DEMO && params.get("shelters") === "sample" ? ["shelters-sample.geojson"] : shelterFiles(DEMO);
+  let collection: ShelterCollection | null = null;
+  for (const file of files) {
+    try {
+      const c = await tryLoad(file);
+      if (acceptShelters(c, DEMO)) {
+        collection = c;
+        break;
+      }
+    } catch {
+      // 次のファイルを試す（本番では次は無い）
+    }
+  }
+  if (!collection) {
+    // 本番では架空のサンプルに切り替えず、何も描かずに知らせる
+    const err = $("data-error");
+    err.textContent =
+      "避難所のデータを読み込めませんでした。地図に避難場所は出ていません。ページを読み込み直すか、自治体の避難場所の情報を確かめてください。";
+    err.hidden = false;
+    renderAbout();
+    return;
   }
   state.shelters = collection.features;
   state.shelterMeta = collection.meta;
@@ -718,7 +867,7 @@ function renderAbout() {
     .filter(Boolean)
     .sort();
   $("about").innerHTML = `
-    <p><strong>避難所</strong>: ${
+    <p><strong>避難場所・避難所</strong>: ${
       m?.source === "gsi"
         ? `${escapeHtml(m.attribution)}。対象は${escapeHtml(m.region)}（${state.shelters.length.toLocaleString()} か所、取り込み ${escapeHtml(m.generatedAt)}、国土地理院側の更新日 ${escapeHtml(updated[0] ?? "?")}〜${escapeHtml(updated[updated.length - 1] ?? "?")}）。`
         : "架空のサンプルを表示しています（実在の施設ではありません）。"
@@ -729,10 +878,11 @@ function renderAbout() {
       <li>「指定緊急避難場所」と「指定避難所」はちがいます。指定緊急避難場所は災害の種類ごとに指定されています（地図のポップアップに対象の災害を表示）。</li>
       <li>データは随時更新されます。この地図は取り込んだ時点のもので、印刷やスクリーンショットで使うときも古くなることに注意してください。</li>
     </ol>
+    <p class="sub">受入対象者の指定がある施設（${state.shelters.filter((f) => f.properties.accept).length} か所）と、国土地理院の 2 つのデータで位置が 100 m 以上ずれている施設（${state.shelters.filter((f) => f.properties.conflictM).length} か所）は、チェックポイントの候補から外しています（地図の点とポップアップには、備考などと一緒に出します）。</p>
     <p><strong>トイレ・24 時間の店・休める場所</strong>: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>（ODbL 1.0）。Overpass API で、押したときだけ取得します。</p>
     <p><strong>地図</strong>: ${PRIMARY_TILE.label}${NO_TILES ? "（いまは読み込んでいません）" : ""}。右上で${SECONDARY_TILE.label}に切り替えられます。</p>
     <p><strong>徒歩ルート（試用）</strong>: ${escapeHtml(ROUTER_LABEL)}。公開のデモサーバーで、稼働の保証はありません。</p>
-    <p><strong>カロリー</strong>: メッツ × 体重 × 時間 の簡易式（歩行のメッツは<a href="https://www.tyojyu.or.jp/net/kenkou-tyoju/undou-kiso/undou-energy.html" target="_blank" rel="noopener">健康長寿ネット</a>の値）。おにぎりは 1 個 180 kcal とした仮の換算です。</p>
+    <p><strong>カロリー</strong>: メッツ × 体重 × 時間 の簡易式で、安静時の分も含みます（歩行のメッツは<a href="https://www.tyojyu.or.jp/net/kenkou-tyoju/undou-kiso/undou-energy.html" target="_blank" rel="noopener">健康長寿ネット</a>の値）。おにぎりは 1 個 180 kcal とした仮の換算です。</p>
     <p class="note">このアプリは道や場所の安全を保証しません。夜道は明るく人通りのある道を選び、災害時は自治体の情報に従ってください。終電の時刻は扱っていません。</p>`;
 }
 
@@ -808,8 +958,9 @@ weightInput.addEventListener("change", () => {
   state.buffer = Number((e.target as HTMLSelectElement).value) || 300;
   update();
 });
-($("quake-only") as HTMLInputElement).addEventListener("change", (e) => {
-  state.quakeOnly = (e.target as HTMLInputElement).checked;
+($("hazard") as HTMLSelectElement).addEventListener("change", (e) => {
+  const v = (e.target as HTMLSelectElement).value;
+  state.hazard = (v in HAZARD_LABELS || v === "all" ? v : "earthquake") as HazardFilter;
   update();
 });
 
@@ -826,7 +977,11 @@ for (const cb of document.querySelectorAll<HTMLInputElement>("[data-cat]")) {
 // ---- 起動 ----
 renderMemo();
 renderAbout();
-await loadShelters().catch(() => toast("避難所のデータを読み込めませんでした"));
+await loadShelters().catch(() => {
+  const err = $("data-error");
+  err.textContent = "避難所のデータを読み込めませんでした。地図に避難場所は出ていません。";
+  err.hidden = false;
+});
 const fromHash = parseHash(location.hash);
 const initialPreset = PRESETS.find((p) => p.id === params.get("preset"));
 if (fromHash.from && fromHash.to) {

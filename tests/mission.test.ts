@@ -34,6 +34,12 @@ describe("distanceBand（中央防災会議の想定に当てはめた目安）"
   });
 });
 
+describe("文言", () => {
+  it("帰宅可能・帰宅困難の目安には「むやみに移動を開始しない」を添える", () => {
+    for (const m of [8_000, 15_000, 25_000]) expect(distanceBand(m).message).toContain("むやみに移動を開始");
+  });
+});
+
 describe("progress", () => {
   it("歩いた距離を経路の長さに収める", () => {
     expect(progress(8_000, 2_000, PACES.normal, 60)).toMatchObject({ walkedM: 2_000, remainingM: 6_000, ratio: 0.25 });

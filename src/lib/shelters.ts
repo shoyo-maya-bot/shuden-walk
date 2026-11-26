@@ -1,6 +1,6 @@
 // 国土地理院「指定緊急避難場所データ」「指定避難所データ」（GeoJSON）を、地図で使う軽い形に変換する。
 // ビルド時のスクリプト（scripts/fetch-shelters.mjs）と、ブラウザでの読み込み検査の両方で使う。
-import { isLonLat, type LonLat } from "./geo.ts";
+import { haversine, isLonLat, type LonLat } from "./geo.ts";
 
 /** 指定緊急避難場所が対象とする異常な現象（国土地理院の列名 → 短いキー） */
 export const HAZARD_COLUMNS = {
@@ -27,7 +27,10 @@ export const HAZARD_LABELS: Record<Hazard, string> = {
   volcano: "火山",
 };
 
-/** emergency = 指定緊急避難場所（命を守るために逃げる先）、evacuation = 指定避難所（一定期間滞在する施設） */
+/**
+ * emergency = 指定緊急避難場所（災害の危険から命を守るために緊急的に避難する場所）
+ * evacuation = 指定避難所（災害の危険がなくなるまでの一時的な避難施設）
+ */
 export type ShelterKind = "emergency" | "evacuation";
 
 export interface ShelterProps {
@@ -36,6 +39,12 @@ export interface ShelterProps {
   address: string;
   kinds: ShelterKind[];
   hazards: Hazard[];
+  /** 国土地理院データの「備考」「その他市町村長が必要と認める事項」（開設しない条件・工事中など） */
+  remarks: string[];
+  /** 指定避難所の「受入対象者」（空なら記載なし）。記載のある施設は誰でも行ける場所とは限らない */
+  accept: string;
+  /** 同じ名称・住所なのに、緊急避難場所と避難所のデータで位置がずれていたときの距離（m） */
+  conflictM?: number;
 }
 
 export interface ShelterFeature {
@@ -59,12 +68,24 @@ export interface ShelterCollection {
   features: ShelterFeature[];
 }
 
+export interface PositionConflict {
+  name: string;
+  address: string;
+  distanceM: number;
+}
+
 export interface ConvertStats {
   input: number;
   skipped: number;
   merged: number;
+  /** 位置が MERGE_MAX_M より離れていて、まとめなかった組の数 */
+  conflicts: number;
+  conflictList: PositionConflict[];
   output: number;
 }
+
+/** 同じ名称・住所でも、これより離れていたら同じ施設としてまとめない（m） */
+export const MERGE_MAX_M = 100;
 
 /** 日本の陸地をおおまかに囲む範囲。緯度経度の取り違えや 0 の値を落とす */
 const JAPAN = { west: 122, east: 154, south: 20, north: 46 };
@@ -95,16 +116,23 @@ function featuresOf(fc: unknown): unknown[] {
   return Array.isArray(features) ? features : [];
 }
 
+const addUnique = (list: string[], v: string) => {
+  if (v && !list.includes(v)) list.push(v);
+};
+
 /**
  * 国土地理院の GeoJSON（市町村別）を 1 つの軽い FeatureCollection にまとめる。
- * 同じ名称・住所の施設は 1 つにまとめ、種別（緊急避難場所／避難所）を両方持たせる。
+ * - 同じ名称・住所で、位置が MERGE_MAX_M 以内の施設は 1 つにまとめ、種別（緊急避難場所／避難所）を両方持たせる
+ * - 同じ名称・住所なのに位置が離れている組はまとめず、両方に conflictM（ずれの距離）を付ける（どちらが正しいか決められないため）
+ * - 備考・受入対象者は捨てずに残す
  */
 export function convertGsi(
   input: { emergency?: unknown[]; evacuation?: unknown[] },
   meta: ShelterMeta,
 ): { collection: ShelterCollection; stats: ConvertStats } {
-  const byKey = new Map<string, ShelterFeature>();
-  const stats: ConvertStats = { input: 0, skipped: 0, merged: 0, output: 0 };
+  const byKey = new Map<string, ShelterFeature[]>();
+  const stats: ConvertStats = { input: 0, skipped: 0, merged: 0, conflicts: 0, conflictList: [], output: 0 };
+  let serial = 0;
 
   const add = (kind: ShelterKind, fc: unknown) => {
     for (const f of featuresOf(fc)) {
@@ -123,22 +151,48 @@ export function convertGsi(
           if (text(props[column]) === "1") hazards.push(key);
         }
       }
+      const remarks: string[] = [];
+      addUnique(remarks, text(props.備考));
+      addUnique(remarks, text(props.その他市町村長が必要と認める事項));
+      const accept = kind === "evacuation" ? text(props.受入対象者) : "";
+
       const key = facilityKey(name, address);
-      const existing = byKey.get(key);
-      if (existing) {
+      const group = byKey.get(key) ?? [];
+      const near = group.find((g) => haversine(g.geometry.coordinates, point) <= MERGE_MAX_M);
+      if (near) {
         stats.merged++;
-        const p = existing.properties;
+        const p = near.properties;
         if (!p.kinds.includes(kind)) p.kinds.push(kind);
         for (const h of hazards) if (!p.hazards.includes(h)) p.hazards.push(h);
-        // 位置は緊急避難場所のものを優先する（逃げ込む場所の位置）
-        if (kind === "emergency") existing.geometry.coordinates = point;
+        for (const r of remarks) addUnique(p.remarks, r);
+        if (accept) p.accept = p.accept ? [...new Set([...p.accept.split("・"), accept])].join("・") : accept;
+        // 位置は緊急避難場所のものを使う（100 m 以内のずれなので、どちらでも大きな差はない）
+        if (kind === "emergency") near.geometry.coordinates = point;
         continue;
       }
-      byKey.set(key, {
+      const feature: ShelterFeature = {
         type: "Feature",
         geometry: { type: "Point", coordinates: point },
-        properties: { id: text(props.共通ID) || `${kind}-${byKey.size + 1}`, name, address, kinds: [kind], hazards },
-      });
+        properties: {
+          id: text(props.共通ID) || `${kind}-${++serial}`,
+          name,
+          address,
+          kinds: [kind],
+          hazards,
+          remarks,
+          accept,
+        },
+      };
+      if (group.length > 0) {
+        const distanceM = Math.round(Math.min(...group.map((g) => haversine(g.geometry.coordinates, point))));
+        stats.conflicts++;
+        stats.conflictList.push({ name, address, distanceM });
+        for (const g of [...group, feature]) {
+          g.properties.conflictM = Math.max(g.properties.conflictM ?? 0, distanceM);
+        }
+      }
+      group.push(feature);
+      byKey.set(key, group);
     }
   };
 
@@ -146,7 +200,7 @@ export function convertGsi(
   for (const fc of input.evacuation ?? []) add("evacuation", fc);
 
   const hazardOrder = Object.values(HAZARD_COLUMNS) as Hazard[];
-  const features = [...byKey.values()].sort((a, b) => a.properties.id.localeCompare(b.properties.id));
+  const features = [...byKey.values()].flat().sort((a, b) => a.properties.id.localeCompare(b.properties.id));
   for (const f of features) {
     f.properties.kinds.sort();
     f.properties.hazards.sort((a, b) => hazardOrder.indexOf(a) - hazardOrder.indexOf(b));
@@ -191,6 +245,11 @@ export function parseShelterCollection(json: unknown): ShelterCollection | null 
       (k): k is ShelterKind => k === "emergency" || k === "evacuation",
     );
     const hazards = (Array.isArray(p.hazards) ? p.hazards : []).filter((h): h is Hazard => HAZARD_SET.has(h));
+    const remarks = (Array.isArray(p.remarks) ? p.remarks : [])
+      .map((r) => text(r).slice(0, 300))
+      .filter(Boolean)
+      .slice(0, 5);
+    const conflict = typeof p.conflictM === "number" && Number.isFinite(p.conflictM) ? Math.round(p.conflictM) : 0;
     features.push({
       type: "Feature",
       geometry: { type: "Point", coordinates: point },
@@ -199,9 +258,25 @@ export function parseShelterCollection(json: unknown): ShelterCollection | null 
         name,
         address: text(p.address).slice(0, 200),
         kinds: kinds.length > 0 ? kinds : ["evacuation"],
-        hazards,
+        hazards: kinds.includes("emergency") ? hazards : [],
+        remarks,
+        accept: text(p.accept).slice(0, 120),
+        ...(conflict > 0 ? { conflictM: conflict } : {}),
       },
     });
   }
   return { type: "FeatureCollection", meta, features };
+}
+
+/** 市区町村コード（5 桁）。共通ID（E + 市区町村コード + …）から取る */
+export function municipalityCode(f: ShelterFeature): string {
+  const m = /^E(\d{5})/.exec(f.properties.id);
+  return m ? m[1] : "";
+}
+
+/** その施設を、この地図でチェックポイントの候補にしてよいか（理由つき） */
+export function checkpointExclusion(f: ShelterFeature): string | null {
+  if (f.properties.accept) return `受入対象者の指定あり（${f.properties.accept}）`;
+  if (f.properties.conflictM) return `資料によって位置が約 ${f.properties.conflictM} m ずれている`;
+  return null;
 }

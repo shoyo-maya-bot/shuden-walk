@@ -51,6 +51,12 @@ describe("tips", () => {
       expect(t.source.label.length).toBeGreaterThan(0);
     }
   });
+  it("指定避難所の説明は国土地理院のページの言い方に合わせる", () => {
+    const t = TIPS.find((x) => x.id === "kinkyu-vs-hinanjo");
+    expect(t?.body).toContain("災害の危険から命を守るために緊急的に避難する場所");
+    expect(t?.body).toContain("災害の危険がなくなるまでの一時的な避難施設");
+    expect(t?.body).toContain("指定避難所ではなく");
+  });
   it("チェックポイントの番号で順に回る", () => {
     expect(tipFor(0)).toBe(TIPS[0]);
     expect(tipFor(TIPS.length)).toBe(TIPS[0]);

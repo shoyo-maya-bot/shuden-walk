@@ -8,6 +8,7 @@ interface ImportMetaEnv {
   readonly VITE_OVERPASS_URL?: string;
   readonly VITE_ROUTER_URL?: string;
   readonly VITE_ROUTER_LABEL?: string;
+  readonly VITE_ROUTER_ATTRIBUTION?: string;
 }
 
 interface ImportMeta {

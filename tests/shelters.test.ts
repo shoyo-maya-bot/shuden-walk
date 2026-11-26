@@ -1,7 +1,20 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { convertGsi, facilityKey, parseShelterCollection, type ShelterMeta } from "../src/lib/shelters.ts";
+import {
+  checkpointExclusion,
+  convertGsi,
+  facilityKey,
+  MERGE_MAX_M,
+  municipalityCode,
+  parseShelterCollection,
+  type ShelterMeta,
+} from "../src/lib/shelters.ts";
 
+/** 見つからなければテストを失敗させる */
+const must = <T>(v: T | undefined): T => {
+  if (v === undefined) throw new Error("見つかりません");
+  return v;
+};
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const emergency = read("./fixtures/gsi/13999_2.geojson");
 const evacuation = read("./fixtures/gsi/13999_1.geojson");
@@ -17,11 +30,12 @@ const meta: ShelterMeta = {
 describe("convertGsi（国土地理院の GeoJSON → 軽い GeoJSON）", () => {
   const { collection, stats } = convertGsi({ emergency: [emergency], evacuation: [evacuation] }, meta);
 
-  it("同じ名称・住所の施設を 1 つにまとめる", () => {
-    expect(stats.input).toBe(12 + 5);
+  it("同じ名称・住所で近い施設を 1 つにまとめる", () => {
+    expect(stats.input).toBe(12 + 6);
     expect(stats.merged).toBe(4);
-    expect(stats.output).toBe(13);
-    expect(collection.features).toHaveLength(13);
+    expect(stats.conflicts).toBe(1);
+    expect(stats.output).toBe(14);
+    expect(collection.features).toHaveLength(14);
     const school = collection.features.find((f) => f.properties.name === "架空第一小学校");
     expect(school?.properties.kinds).toEqual(["emergency", "evacuation"]);
   });
@@ -38,6 +52,40 @@ describe("convertGsi（国土地理院の GeoJSON → 軽い GeoJSON）", () => 
     const welfare = collection.features.find((f) => f.properties.name === "架空福祉会館");
     expect(welfare?.properties.kinds).toEqual(["evacuation"]);
     expect(welfare?.properties.hazards).toEqual([]);
+  });
+
+  it("備考・その他の事項・受入対象者を捨てずに残す", () => {
+    const junior = collection.features.find((f) => f.properties.name === "架空第二中学校");
+    expect(junior?.properties.remarks).toEqual(["架空川が氾濫するおそれがある場合は開設しない（架空の例）"]);
+    expect(junior?.properties.kinds).toEqual(["emergency", "evacuation"]);
+    const welfare = collection.features.find((f) => f.properties.name === "架空福祉会館");
+    expect(welfare?.properties.accept).toBe("要配慮者");
+    expect(checkpointExclusion(must(welfare))).toContain("受入対象者");
+    const school = collection.features.find((f) => f.properties.name === "架空第一小学校");
+    expect(school?.properties.remarks).toEqual([]);
+    expect(school?.properties.accept).toBe("");
+    expect(checkpointExclusion(must(school))).toBeNull();
+  });
+
+  it("同じ名称・住所でも位置が大きくずれる組はまとめず、両方に注記して候補から外す", () => {
+    const fives = collection.features.filter((f) => f.properties.name === "架空第五小学校");
+    expect(fives).toHaveLength(2);
+    expect(fives.map((f) => f.properties.kinds[0]).sort()).toEqual(["emergency", "evacuation"]);
+    for (const f of fives) {
+      expect(f.properties.conflictM).toBeGreaterThan(MERGE_MAX_M);
+      expect(checkpointExclusion(f)).toContain("位置");
+    }
+    expect(stats.conflictList[0]).toMatchObject({ name: "架空第五小学校" });
+    expect(stats.conflictList[0].distanceM).toBeGreaterThan(1500);
+    // 備考は避難所側にある
+    expect(fives.find((f) => f.properties.kinds[0] === "evacuation")?.properties.remarks).toEqual([
+      "建替え工事中（架空の例）",
+    ]);
+  });
+
+  it("共通ID から市区町村コードを取る", () => {
+    const school = collection.features.find((f) => f.properties.name === "架空第一小学校");
+    expect(municipalityCode(must(school))).toBe("13999");
   });
 
   it("壊れた行（座標 0・緯度経度の逆・名前なし・位置なし・文字列の座標）を落とす", () => {
@@ -72,6 +120,14 @@ describe("parseShelterCollection（画面で読み込むときの検査）", () 
   it("サンプルは sample と名乗る", () => {
     expect(parseShelterCollection(read("../public/data/shelters-sample.geojson"))?.meta.source).toBe("sample");
   });
+  it("取り込んだデータには備考・受入対象者・位置のずれが残っている", () => {
+    const c = parseShelterCollection(read("../public/data/shelters.geojson"));
+    const fs = c?.features ?? [];
+    expect(fs.filter((f) => f.properties.accept).length).toBeGreaterThan(100);
+    expect(fs.some((f) => f.properties.remarks.some((r) => r.includes("開設しない")))).toBe(true);
+    expect(fs.filter((f) => f.properties.conflictM).length).toBeGreaterThan(0);
+    expect(c?.meta.source).toBe("gsi");
+  });
   it("知らない値は捨てる", () => {
     const c = parseShelterCollection({
       type: "FeatureCollection",
@@ -82,12 +138,31 @@ describe("parseShelterCollection（画面で読み込むときの検査）", () 
           properties: { name: "A", kinds: ["x"], hazards: ["earthquake", "<script>"] },
         },
         { geometry: { type: "Point", coordinates: [0, 0] }, properties: { name: "B" } },
+        {
+          geometry: { type: "Point", coordinates: [139.71, 35.6] },
+          properties: {
+            name: "C",
+            kinds: ["emergency"],
+            hazards: ["earthquake", "x"],
+            remarks: ["工事中", 3, ""],
+            accept: "高齢者",
+            conflictM: 812.4,
+          },
+        },
       ],
     });
     expect(c?.meta.source).toBe("sample");
-    expect(c?.features).toHaveLength(1);
+    expect(c?.features).toHaveLength(2);
     expect(c?.features[0].properties.kinds).toEqual(["evacuation"]);
-    expect(c?.features[0].properties.hazards).toEqual(["earthquake"]);
+    // 指定避難所だけの施設には「対象の災害」を持たせない
+    expect(c?.features[0].properties.hazards).toEqual([]);
+    expect(c?.features[0].properties.remarks).toEqual([]);
+    expect(c?.features[1].properties).toMatchObject({
+      hazards: ["earthquake"],
+      remarks: ["工事中", "3"],
+      accept: "高齢者",
+      conflictM: 812,
+    });
     expect(parseShelterCollection({ type: "Feature" })).toBeNull();
     expect(parseShelterCollection("x")).toBeNull();
   });

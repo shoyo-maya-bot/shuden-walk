@@ -36,6 +36,7 @@ export interface Estimate {
 /**
  * 距離・歩く速さ・体重から所要時間と消費カロリーを見積もる。
  * カロリーは「メッツ × 体重(kg) × 時間(h)」（1 メッツ ≒ 体重 1 kg あたり 1 時間に 1 kcal とみなす簡易式）。
+ * メッツは安静時を 1 とした強さなので、この値は安静にしていても使う分を含む。
  */
 export function estimate(distanceM: number, pace: Pace, weightKg: number): Estimate {
   const d = Math.max(0, distanceM);
@@ -83,7 +84,8 @@ export function distanceBand(distanceM: number): Band {
       id: "ok",
       title: "夜歩きチャレンジ",
       difficultPercent,
-      message: "10 km 以内は、災害時の想定でも「帰宅可能」とされる距離。休憩の場所を決めておこう。",
+      message:
+        "10 km 以内は、災害時の想定で「帰宅可能」とされる距離。ただし大きな災害の直後は、むやみに移動を開始せず、安全な場所で待つのが基本。",
     };
   }
   if (km < 20) {
@@ -91,14 +93,15 @@ export function distanceBand(distanceM: number): Band {
       id: "hard",
       title: "長距離ミッション",
       difficultPercent,
-      message: `災害時の想定では、この距離だと約 ${difficultPercent}% の人が帰宅困難になる計算。途中で休める場所を多めに。`,
+      message: `災害時の想定では、この距離だと約 ${difficultPercent}% の人が帰宅困難になる計算（発災直後は、むやみに移動を開始しないのが基本）。平時なら、途中で休める場所を多めに。`,
     };
   }
   return {
     id: "stay",
     title: "朝を待つのも作戦",
     difficultPercent,
-    message: "20 km 以上は、災害時の想定では「帰宅困難」。無理に歩かず、朝まで過ごせる場所を探す判断も。",
+    message:
+      "20 km 以上は、災害時の想定では「帰宅困難」。無理に歩かず、朝まで過ごせる場所を探す判断も（発災直後は、むやみに移動を開始しないのが基本）。",
   };
 }
 
