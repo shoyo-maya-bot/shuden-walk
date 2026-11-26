@@ -1,0 +1,56 @@
+name: GitHub Pages
+
+# main に入ったら dist/ を GitHub Pages に出す。
+# 避難所のデータは取り込み済みの public/data/shelters.geojson を使う（ここでは国土地理院に取りに行かない）。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      # 地図タイル・Overpass・ルーティングを差し替えるときは、リポジトリの Variables に VITE_ で始まる値を入れる
+      - run: npm run build
+        env:
+          VITE_TILE_URL: ${{ vars.VITE_TILE_URL }}
+          VITE_TILE_LABEL: ${{ vars.VITE_TILE_LABEL }}
+          VITE_TILE_ATTRIBUTION: ${{ vars.VITE_TILE_ATTRIBUTION }}
+          VITE_TILE_MAX_ZOOM: ${{ vars.VITE_TILE_MAX_ZOOM }}
+          VITE_OVERPASS_URL: ${{ vars.VITE_OVERPASS_URL }}
+          VITE_ROUTER_URL: ${{ vars.VITE_ROUTER_URL }}
+          VITE_ROUTER_LABEL: ${{ vars.VITE_ROUTER_LABEL }}
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

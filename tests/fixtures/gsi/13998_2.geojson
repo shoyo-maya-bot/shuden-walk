@@ -1,0 +1,86 @@
+{
+  "type": "FeatureCollection",
+  "name": "13998_東京都壊れ区",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          0,
+          0
+        ]
+      },
+      "properties": {
+        "施設・場所名": "座標が0の施設",
+        "住所": "東京都壊れ区1"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.69,
+          139.7
+        ]
+      },
+      "properties": {
+        "施設・場所名": "緯度経度が逆の施設",
+        "住所": "東京都壊れ区2"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.7,
+          35.69
+        ]
+      },
+      "properties": {
+        "施設・場所名": "",
+        "住所": "東京都壊れ区3"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "施設・場所名": "位置なし",
+        "住所": "東京都壊れ区4"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          "139.7",
+          "35.6"
+        ]
+      },
+      "properties": {
+        "施設・場所名": "文字列の座標",
+        "住所": "東京都壊れ区5"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.71,
+          35.7
+        ]
+      },
+      "properties": {
+        "施設・場所名": "　全角スペースつき施設　",
+        "住所": "東京都壊れ区６",
+        "地震": "1",
+        "津波": "0"
+      }
+    }
+  ]
+}

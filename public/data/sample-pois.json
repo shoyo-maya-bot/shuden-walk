@@ -1,0 +1,444 @@
+{
+ "version": 0.6,
+ "generator": "shuden-walk sample (架空のデータ。OpenStreetMap の実データではありません)",
+ "elements": [
+  {
+   "type": "node",
+   "id": 800000,
+   "lat": 35.694071,
+   "lon": 139.753297,
+   "tags": {
+    "amenity": "toilets",
+    "wheelchair": "yes",
+    "name": "（サンプル）架空の公衆トイレ A"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800001,
+   "lat": 35.695852,
+   "lon": 139.748938,
+   "tags": {
+    "shop": "convenience",
+    "opening_hours": "24/7",
+    "toilets": "yes",
+    "name": "（サンプル）架空ストア B"
+   }
+  },
+  {
+   "type": "way",
+   "id": 900002,
+   "center": {
+    "lat": 35.692166,
+    "lon": 139.744927
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "（サンプル）架空ひだまり公園 C"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800003,
+   "lat": 35.695766,
+   "lon": 139.743536,
+   "tags": {
+    "amenity": "fast_food",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空バーガー D"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800004,
+   "lat": 35.695125,
+   "lon": 139.74112,
+   "tags": {
+    "amenity": "toilets",
+    "fee": "no",
+    "name": "（サンプル）架空の公衆トイレ E"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800005,
+   "lat": 35.69285,
+   "lon": 139.736349,
+   "tags": {
+    "amenity": "shelter",
+    "name": "（サンプル）架空のあずまや F"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800006,
+   "lat": 35.696993,
+   "lon": 139.73321,
+   "tags": {
+    "amenity": "restaurant",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空ファミリー食堂 G"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800007,
+   "lat": 35.694217,
+   "lon": 139.732005,
+   "tags": {
+    "amenity": "toilets",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空の公衆トイレ H"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800008,
+   "lat": 35.694243,
+   "lon": 139.72867,
+   "tags": {
+    "amenity": "fuel",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空スタンド I"
+   }
+  },
+  {
+   "type": "way",
+   "id": 900009,
+   "center": {
+    "lat": 35.697454,
+    "lon": 139.72395
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "（サンプル）架空ゆうやけ公園 J"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800010,
+   "lat": 35.693619,
+   "lon": 139.721716,
+   "tags": {
+    "shop": "convenience",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空マート K"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800011,
+   "lat": 35.695988,
+   "lon": 139.720228,
+   "tags": {
+    "shop": "convenience",
+    "opening_hours": "06:00-23:00",
+    "name": "（サンプル）架空ストア（24時間ではない） L"
+   }
+  },
+  {
+   "type": "way",
+   "id": 900012,
+   "center": {
+    "lat": 35.697136,
+    "lon": 139.71606
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "（サンプル）架空ほしぞら公園 M"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800013,
+   "lat": 35.693707,
+   "lon": 139.711838,
+   "tags": {
+    "amenity": "toilets",
+    "wheelchair": "yes",
+    "name": "（サンプル）架空の公衆トイレ N"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800014,
+   "lat": 35.697598,
+   "lon": 139.710309,
+   "tags": {
+    "shop": "convenience",
+    "opening_hours": "24/7",
+    "toilets": "yes",
+    "name": "（サンプル）架空ストア O"
+   }
+  },
+  {
+   "type": "way",
+   "id": 900015,
+   "center": {
+    "lat": 35.696312,
+    "lon": 139.70814
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "（サンプル）架空ひだまり公園 P"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800016,
+   "lat": 35.694605,
+   "lon": 139.703444,
+   "tags": {
+    "amenity": "fast_food",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空バーガー Q"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800017,
+   "lat": 35.698636,
+   "lon": 139.700038,
+   "tags": {
+    "amenity": "toilets",
+    "fee": "no",
+    "name": "（サンプル）架空の公衆トイレ R"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800018,
+   "lat": 35.695442,
+   "lon": 139.698827,
+   "tags": {
+    "amenity": "shelter",
+    "name": "（サンプル）架空のあずまや S"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800019,
+   "lat": 35.696137,
+   "lon": 139.695761,
+   "tags": {
+    "amenity": "restaurant",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空ファミリー食堂 T"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800020,
+   "lat": 35.698875,
+   "lon": 139.690977,
+   "tags": {
+    "amenity": "toilets",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空の公衆トイレ U"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800021,
+   "lat": 35.695001,
+   "lon": 139.688491,
+   "tags": {
+    "amenity": "fuel",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空スタンド V"
+   }
+  },
+  {
+   "type": "way",
+   "id": 900022,
+   "center": {
+    "lat": 35.697895,
+    "lon": 139.687131
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "（サンプル）架空ゆうやけ公園 W"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800023,
+   "lat": 35.698382,
+   "lon": 139.683182,
+   "tags": {
+    "shop": "convenience",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空マート X"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800024,
+   "lat": 35.695309,
+   "lon": 139.678775,
+   "tags": {
+    "shop": "convenience",
+    "opening_hours": "06:00-23:00",
+    "name": "（サンプル）架空ストア（24時間ではない） Y"
+   }
+  },
+  {
+   "type": "way",
+   "id": 900025,
+   "center": {
+    "lat": 35.699387,
+    "lon": 139.677075
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "（サンプル）架空ほしぞら公園 Z"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800026,
+   "lat": 35.697496,
+   "lon": 139.675136,
+   "tags": {
+    "amenity": "toilets",
+    "wheelchair": "yes",
+    "name": "（サンプル）架空の公衆トイレ A1"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800027,
+   "lat": 35.696408,
+   "lon": 139.670551,
+   "tags": {
+    "shop": "convenience",
+    "opening_hours": "24/7",
+    "toilets": "yes",
+    "name": "（サンプル）架空ストア B1"
+   }
+  },
+  {
+   "type": "way",
+   "id": 900028,
+   "center": {
+    "lat": 35.700219,
+    "lon": 139.666887
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "（サンプル）架空ひだまり公園 C1"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800029,
+   "lat": 35.696699,
+   "lon": 139.665632,
+   "tags": {
+    "amenity": "fast_food",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空バーガー D1"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800030,
+   "lat": 35.698049,
+   "lon": 139.662834,
+   "tags": {
+    "amenity": "toilets",
+    "fee": "no",
+    "name": "（サンプル）架空の公衆トイレ E1"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800031,
+   "lat": 35.70024,
+   "lon": 139.658026,
+   "tags": {
+    "amenity": "shelter",
+    "name": "（サンプル）架空のあずまや F1"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800032,
+   "lat": 35.69644,
+   "lon": 139.655278,
+   "tags": {
+    "amenity": "restaurant",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空ファミリー食堂 G1"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800033,
+   "lat": 35.699783,
+   "lon": 139.654009,
+   "tags": {
+    "amenity": "toilets",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空の公衆トイレ H1"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800034,
+   "lat": 35.699599,
+   "lon": 139.6503,
+   "tags": {
+    "amenity": "fuel",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空スタンド I1"
+   }
+  },
+  {
+   "type": "way",
+   "id": 900035,
+   "center": {
+    "lat": 35.696971,
+    "lon": 139.64574
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "（サンプル）架空ゆうやけ公園 J1"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800036,
+   "lat": 35.701126,
+   "lon": 139.64384,
+   "tags": {
+    "shop": "convenience",
+    "opening_hours": "24/7",
+    "name": "（サンプル）架空マート K1"
+   }
+  },
+  {
+   "type": "node",
+   "id": 800037,
+   "lat": 35.698687,
+   "lon": 139.642105,
+   "tags": {
+    "shop": "convenience",
+    "opening_hours": "06:00-23:00",
+    "name": "（サンプル）架空ストア（24時間ではない） L1"
+   }
+  },
+  {
+   "type": "way",
+   "id": 900038,
+   "center": {
+    "lat": 35.698252,
+    "lon": 139.637667
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "（サンプル）架空ほしぞら公園 M1"
+   }
+  }
+ ]
+}

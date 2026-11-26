@@ -1,0 +1,35 @@
+{
+  "name": "shuden-walk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "終電を逃した夜、歩いて帰る道と途中で寄れる場所（避難所・24 時間の店・トイレ）を地図に出す静的 Web アプリ",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "data": "node scripts/fetch-shelters.mjs",
+    "data:sample": "node scripts/fetch-shelters.mjs --sample",
+    "screenshot": "node --env-file-if-exists=.env scripts/screenshot.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "@types/leaflet": "1.9.21",
+    "@types/node": "22.20.5",
+    "playwright-core": "1.65.1",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.2"
+  }
+}
