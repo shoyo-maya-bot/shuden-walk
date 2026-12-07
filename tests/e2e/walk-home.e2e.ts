@@ -27,8 +27,9 @@ test("例の帰り道を選ぶと、距離・時間・カロリーの見込み�
   await app.open(DEMO);
   await expect(screen.getByText("出発地と目的地を置くと、距離・時間・カロリーの見込みが出ます。")).toBeVisible();
   await agent.act("「例の帰り道」から、千代田区から杉並区へ帰る道を選ぶ");
-  await expect(screen.getByText("千代田区のあたり")).toBeVisible();
-  await expect(screen.getByText("杉並区のあたり")).toBeVisible();
+  // 名前が出るだけでなく、出発地・目的地のどちらに出るかまで確かめる（逆になっても気づけるように）
+  await expect(browser.locator("#from-text")).toHaveText("千代田区のあたり");
+  await expect(browser.locator("#to-text")).toHaveText("杉並区のあたり");
   await expect(browser.locator("#stat-dist")).toHaveText(/km/);
   await expect(browser.locator("#stat-kcal")).toHaveText(/kcal/);
 });
