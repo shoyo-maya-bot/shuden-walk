@@ -5,6 +5,7 @@ import { expect } from "e2e";
 
 const DEMO = "/?demo=1&tiles=off";
 
+// 1 つのファイルのテストは順番に動く（e2e の既定）ので、ファイル直下の変数で足りる。fullyParallel にするなら fixture に移す
 let outside: string[] = [];
 
 test.beforeEach(async ({ browser }) => {
@@ -34,14 +35,14 @@ test("例の帰り道を選ぶと、距離・時間・カロリーの見込み�
 
 test("つまみで歩き進めると、歩いた距離が増える", async ({ app, agent, browser }) => {
   await app.open(`${DEMO}&preset=chiyoda-suginami`);
-  await expect(browser.locator("#walked-out")).toHaveText(/^0/);
+  await expect(browser.locator("#walked-out")).toHaveText(/^0 m（/);
   await agent.act("「歩いてみる」のつまみを、真ん中あたりまで動かす");
-  await expect(browser.locator("#walked-out")).not.toHaveText(/^0/);
+  await expect(browser.locator("#walked-out")).toHaveText(/^[1-9]\d*(\.\d)? km（/);
 });
 
-test("周辺を探すと、デモでは架空のサンプルが出る", async ({ app, agent, browser }) => {
+test("周辺を探すと、デモでは架空のサンプルが出る", async ({ app, agent, screen }) => {
   await app.open(`${DEMO}&preset=chiyoda-suginami`);
   await agent.act("「周辺を探す」で、いまの場所の周りを探す");
-  await expect(browser.locator("#poi-list li").first()).toBeVisible();
-  await expect(browser.locator("#poi-status")).toHaveText(/サンプル/);
+  // 件数の見出し（li.poi-head）や 0 件のときの文言では通らないよう、架空のサンプルの名前で確かめる
+  await expect(screen.getByText("（サンプル）架空の公衆トイレ A")).toBeVisible();
 });

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-07T04:44:29.597Z",
+  "createdAt": "2026-12-07T05:15:18.853Z",
   "payload": {
     "actions": [
       {
@@ -25,7 +25,7 @@
       "callIndex": 0,
       "agent": "default"
     },
-    "summary": "「周辺を探す」を押すと、デモ用の架空サンプルの結果が出ました。内訳はトイレ1・24時間の店1・休める場所0で、近い順に並びます。地図にも WC と 24 のマーカーが出ています。",
+    "summary": "「周辺を探す」を押すと、デモ用の架空サンプルの結果が出ました。トイレ1・24時間の店1・休める場所0（近い順）で、地図にもマーカー（WC、24）が出ています。",
     "startPath": "/?demo=1&tiles=off&preset=chiyoda-suginami#from=139.75360,35.69400&to=139.63640,35.69950",
     "endPath": "/?demo=1&tiles=off&preset=chiyoda-suginami#from=139.75360,35.69400&to=139.63640,35.69950",
     "endAnchors": [
@@ -63,7 +63,7 @@
         "text": "Leaflet 避難所: 国土地理院のデータを加工して作成, 地図タイルなし（確認用の表示）"
       }
     ],
-    "endWaitMs": 14721,
+    "endWaitMs": 14824,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",
@@ -71,7 +71,7 @@
       "platform": "web",
       "engineName": "web",
       "engineSpiVersion": 1,
-      "appIdentity": "554be1091bc2fd7d6d0376803b60a612341512300934947fb9cf89ec18677e4a",
+      "appIdentity": "606ce9e9783d79386289ad15530fb348e6495a904d57b8f759fc2a50b143a972",
       "agentContextDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   }

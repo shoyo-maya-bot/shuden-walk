@@ -47,13 +47,17 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npx @e2e-dev/web install chromium --with-deps
-      # 記録（.e2e/cache/）と画面がずれたら、AI を呼ばずに失敗する（--strict-cache）。API キーは渡さない
+      # 記録（.e2e/cache/）の再生だけ。記録とずれた・記録の無い手順は失敗する（--strict-cache・AI を設定しない）。
+      # API キーは渡さない。e2e の利用状況の送信（telemetry）も止める
       - run: npm run e2e
         env:
           CI: "1"
+          E2E_TELEMETRY_DISABLED: "1"
       - if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: e2e-results
-          path: .e2e/results/
+          path: |
+            .e2e/results/
+            .e2e/report.json
           retention-days: 7

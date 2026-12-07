@@ -1,11 +1,11 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-07T04:44:20.512Z",
+  "createdAt": "2026-12-07T05:15:09.157Z",
   "payload": {
     "actions": [
       {
-        "name": "tap",
-        "summary": "tap slider in \"3\" (1 of 1)",
+        "name": "press",
+        "summary": "press \"End\" on slider in \"3\" (1 of 1)",
         "target": {
           "role": "slider",
           "within": "3",
@@ -13,7 +13,54 @@
             "index": 0,
             "of": 1
           }
-        }
+        },
+        "key": "End"
+      },
+      {
+        "name": "press",
+        "summary": "press \"Home\" on slider in \"3\" (1 of 1)",
+        "target": {
+          "role": "slider",
+          "within": "3",
+          "position": {
+            "index": 0,
+            "of": 1
+          }
+        },
+        "key": "Home"
+      },
+      {
+        "name": "press",
+        "summary": "press \"PageUp\" on slider in \"3\" (1 of 1)",
+        "target": {
+          "role": "slider",
+          "within": "3",
+          "position": {
+            "index": 0,
+            "of": 1
+          }
+        },
+        "key": "PageUp"
+      },
+      {
+        "name": "pressKey",
+        "summary": "press \"PageUp\" on the focused field",
+        "key": "PageUp"
+      },
+      {
+        "name": "pressKey",
+        "summary": "press \"PageUp\" on the focused field",
+        "key": "PageUp"
+      },
+      {
+        "name": "pressKey",
+        "summary": "press \"PageUp\" on the focused field",
+        "key": "PageUp"
+      },
+      {
+        "name": "pressKey",
+        "summary": "press \"PageUp\" on the focused field",
+        "key": "PageUp"
       }
     ],
     "executor": {
@@ -28,7 +75,7 @@
       "callIndex": 0,
       "agent": "default"
     },
-    "summary": "「歩いてみる」のつまみをタップして、真ん中あたりに動かしました。歩いた距離は 6.4 km（1 時間 46 分・290 kcal）で、通過は 1 / 4 です。",
+    "summary": "「歩いてみる」のつまみを 6400 に動かしました。最大は 12704 なので、ほぼ真ん中です。表示は「歩いた距離 6.4 km（1 時間 46 分・290 kcal）」、通過は 1 / 4 です。",
     "startPath": "/?demo=1&tiles=off&preset=chiyoda-suginami#from=139.75360,35.69400&to=139.63640,35.69950",
     "endPath": "/?demo=1&tiles=off&preset=chiyoda-suginami#from=139.75360,35.69400&to=139.63640,35.69950",
     "endAnchors": [
@@ -41,7 +88,7 @@
         "text": "通過 1 / 4"
       },
       {
-        "text": "次は「杉並第十小学校」まで 4.1 km"
+        "text": "次は「杉並第十小学校」まで 4.0 km"
       },
       {
         "text": "チェックポイント 1 で開いた防災メモ"
@@ -58,7 +105,7 @@
         "name": "国土地理院「指定緊急避難場所・指定避難所データ」"
       },
       {
-        "text": "1 / 7"
+        "text": "3 / 7"
       }
     ],
     "goneAnchors": [
@@ -78,7 +125,7 @@
         "text": "防災メモ帳"
       }
     ],
-    "endWaitMs": 14395,
+    "endWaitMs": 13855,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",
@@ -86,7 +133,7 @@
       "platform": "web",
       "engineName": "web",
       "engineSpiVersion": 1,
-      "appIdentity": "554be1091bc2fd7d6d0376803b60a612341512300934947fb9cf89ec18677e4a",
+      "appIdentity": "606ce9e9783d79386289ad15530fb348e6495a904d57b8f759fc2a50b143a972",
       "agentContextDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   }

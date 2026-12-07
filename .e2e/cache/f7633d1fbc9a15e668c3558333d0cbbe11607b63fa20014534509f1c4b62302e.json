@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-07T04:44:49.565Z",
+  "createdAt": "2026-12-07T05:14:57.298Z",
   "payload": {
     "actions": [
       {
@@ -26,7 +26,7 @@
       "callIndex": 0,
       "agent": "default"
     },
-    "summary": "「例の帰り道」で「千代田区 → 杉並区（西へ約 11 km）」を選びました。出発地は「千代田区のあたり」、目的地は「杉並区のあたり」と表示され、帰宅ミッション（13 km・3 時間 41 分・570 kcal）とチェックポイント 4 か所が出ています。",
+    "summary": "「例の帰り道」で「千代田区 → 杉並区（西へ約 11 km）」を選びました。出発地は千代田区、目的地は杉並区になり、ミッション（13 km、3 時間 41 分、570 kcal）とチェックポイント 4 か所が表示されています。",
     "startPath": "/?demo=1&tiles=off",
     "endPath": "/?demo=1&tiles=off#from=139.75360,35.69400&to=139.63640,35.69950",
     "endAnchors": [
@@ -92,7 +92,7 @@
         "name": "例の帰り道"
       }
     ],
-    "endWaitMs": 13146,
+    "endWaitMs": 13558,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",
@@ -100,7 +100,7 @@
       "platform": "web",
       "engineName": "web",
       "engineSpiVersion": 1,
-      "appIdentity": "554be1091bc2fd7d6d0376803b60a612341512300934947fb9cf89ec18677e4a",
+      "appIdentity": "606ce9e9783d79386289ad15530fb348e6495a904d57b8f759fc2a50b143a972",
       "agentContextDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   }
