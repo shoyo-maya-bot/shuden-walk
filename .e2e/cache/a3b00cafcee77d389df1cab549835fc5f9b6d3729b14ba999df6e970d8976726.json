@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-07T04:44:29.597Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "tap",
+        "summary": "tap button \"周辺を探す\" in \"5\"",
+        "target": {
+          "role": "button",
+          "name": "周辺を探す",
+          "within": "5"
+        }
+      }
+    ],
+    "executor": {
+      "name": "claude-code",
+      "version": "1"
+    },
+    "recordedFor": {
+      "testId": "tests/e2e/walk-home.e2e.ts::%E5%91%A8%E8%BE%BA%E3%82%92%E6%8E%A2%E3%81%99%E3%81%A8%E3%80%81%E3%83%87%E3%83%A2%E3%81%A7%E3%81%AF%E6%9E%B6%E7%A9%BA%E3%81%AE%E3%82%B5%E3%83%B3%E3%83%97%E3%83%AB%E3%81%8C%E5%87%BA%E3%82%8B",
+      "targetId": "web",
+      "instructionDigest": "a84d51df56ecca6236949586d48d9d1d4f12e1373098ed0a09378bdb47046242",
+      "paramsDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "summary": "「周辺を探す」を押すと、デモ用の架空サンプルの結果が出ました。内訳はトイレ1・24時間の店1・休める場所0で、近い順に並びます。地図にも WC と 24 のマーカーが出ています。",
+    "startPath": "/?demo=1&tiles=off&preset=chiyoda-suginami#from=139.75360,35.69400&to=139.63640,35.69950",
+    "endPath": "/?demo=1&tiles=off&preset=chiyoda-suginami#from=139.75360,35.69400&to=139.63640,35.69950",
+    "endAnchors": [
+      {
+        "role": "status",
+        "name": "デモ表示なので、同梱の架空のサンプルを表示しています（実在の場所ではありません）。"
+      },
+      {
+        "text": "サンプル表示"
+      },
+      {
+        "role": "listitem",
+        "name": "トイレ 1・24 時間の店 1・休める場所 0（近い順に最大 8 件）"
+      },
+      {
+        "text": "（サンプル）架空の公衆トイレ A"
+      },
+      {
+        "text": "（サンプル）架空ストア B"
+      },
+      {
+        "role": "link",
+        "name": "OpenStreetMap"
+      },
+      {
+        "role": "button",
+        "name": "WC"
+      },
+      {
+        "text": "Leaflet 避難所: 国土地理院のデータを加工して作成, 地図タイルなし（確認用の表示）, © OpenStreetMap contributors"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "text": "Leaflet 避難所: 国土地理院のデータを加工して作成, 地図タイルなし（確認用の表示）"
+      }
+    ],
+    "endWaitMs": 14721,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "b93245061dcbaaec974221ae88f9ac4352f8a87bb483c333786cf52334062732",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "554be1091bc2fd7d6d0376803b60a612341512300934947fb9cf89ec18677e4a",
+      "agentContextDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

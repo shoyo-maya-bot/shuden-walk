@@ -24,6 +24,11 @@ npm ci
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
+E2E テスト（`tests/e2e/`・`e2e.config.ts`）は `npm run build` のあと `npm run e2e`。記録（`.e2e/cache/`）の再生だけで、AI は呼ばない。
+記録を作り直す `npm run e2e:record` は Claude Code（ログイン済みのもの）を呼ぶので、人が指示したときだけ実行する。`ANTHROPIC_API_KEY` は使わない。
+E2E では `?demo=1&tiles=off` で開き、localhost 以外への通信を止めて 0 件であることを確かめる（外したり、外部に通信する E2E を足したりしない）。
+結果の確かめは `expect` で書く（`agent.assert` など AI の判定だけで合否を決めない）。
+
 CI（`.github/workflows/ci.yml`）は Ubuntu と Windows で `npm ci --ignore-scripts`・lint・型・テスト・ビルドを回す。`pages.yml` は main への push でビルドして GitHub Pages に出す。
 
 ## やってはいけないこと

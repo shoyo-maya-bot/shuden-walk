@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-07T04:44:20.512Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "tap",
+        "summary": "tap slider in \"3\" (1 of 1)",
+        "target": {
+          "role": "slider",
+          "within": "3",
+          "position": {
+            "index": 0,
+            "of": 1
+          }
+        }
+      }
+    ],
+    "executor": {
+      "name": "claude-code",
+      "version": "1"
+    },
+    "recordedFor": {
+      "testId": "tests/e2e/walk-home.e2e.ts::%E3%81%A4%E3%81%BE%E3%81%BF%E3%81%A7%E6%AD%A9%E3%81%8D%E9%80%B2%E3%82%81%E3%82%8B%E3%81%A8%E3%80%81%E6%AD%A9%E3%81%84%E3%81%9F%E8%B7%9D%E9%9B%A2%E3%81%8C%E5%A2%97%E3%81%88%E3%82%8B",
+      "targetId": "web",
+      "instructionDigest": "ad03062193d98ff3e4035c9756e4d13892297e3ebbb482be4365eb35b6abadec",
+      "paramsDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "summary": "「歩いてみる」のつまみをタップして、真ん中あたりに動かしました。歩いた距離は 6.4 km（1 時間 46 分・290 kcal）で、通過は 1 / 4 です。",
+    "startPath": "/?demo=1&tiles=off&preset=chiyoda-suginami#from=139.75360,35.69400&to=139.63640,35.69950",
+    "endPath": "/?demo=1&tiles=off&preset=chiyoda-suginami#from=139.75360,35.69400&to=139.63640,35.69950",
+    "endAnchors": [
+      {
+        "role": "status",
+        "name": "歩いた距離 0",
+        "text": "6.4 km（1 時間 46 分・290 kcal）"
+      },
+      {
+        "text": "通過 1 / 4"
+      },
+      {
+        "text": "次は「杉並第十小学校」まで 4.1 km"
+      },
+      {
+        "text": "チェックポイント 1 で開いた防災メモ"
+      },
+      {
+        "role": "heading",
+        "name": "「緊急避難場所」と「避難所」はちがう"
+      },
+      {
+        "text": "指定緊急避難場所は、災害の危険から命を守るために緊急的に避難する場所で、洪水・地震などの災害の種類ごとに指定されています。指定避難所は、災害の危険がなくなるまでの一時的な避難施設です。災害発生時には、指定避難所ではなく、その災害に対応している指定緊急避難場所へ避難してください。"
+      },
+      {
+        "role": "link",
+        "name": "国土地理院「指定緊急避難場所・指定避難所データ」"
+      },
+      {
+        "text": "1 / 7"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "text": "通過 0 / 4"
+      },
+      {
+        "text": "0 / 7"
+      },
+      {
+        "role": "region",
+        "name": "防災メモ帳 0 / 7"
+      },
+      {
+        "role": "heading",
+        "name": "防災メモ帳 0 / 7",
+        "text": "防災メモ帳"
+      }
+    ],
+    "endWaitMs": 14395,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "b93245061dcbaaec974221ae88f9ac4352f8a87bb483c333786cf52334062732",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "554be1091bc2fd7d6d0376803b60a612341512300934947fb9cf89ec18677e4a",
+      "agentContextDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}
