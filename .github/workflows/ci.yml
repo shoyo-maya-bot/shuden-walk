@@ -31,3 +31,33 @@ jobs:
       # テストは同梱のサンプルと取り込み済みのデータだけを使い、外部には通信しない
       - run: npm test
       - run: npm run build
+
+  e2e:
+    name: E2E（記録の再生だけ。AI は呼ばない）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx @e2e-dev/web install chromium --with-deps
+      # 記録（.e2e/cache/）の再生だけ。記録とずれた・記録の無い手順は失敗する（--strict-cache・AI を設定しない）。
+      # API キーは渡さない。e2e の利用状況の送信（telemetry）も止める
+      - run: npm run e2e
+        env:
+          CI: "1"
+          E2E_TELEMETRY_DISABLED: "1"
+      - if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: e2e-results
+          path: |
+            .e2e/results/
+            .e2e/report.json
+          retention-days: 7

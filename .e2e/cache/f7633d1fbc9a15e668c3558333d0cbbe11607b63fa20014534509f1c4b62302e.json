@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-07T05:14:57.298Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "select",
+        "summary": "select \"千代田区 → 杉並区（西へ約 11 km）\" in combobox \"例の帰り道\" in \"1\"",
+        "target": {
+          "role": "combobox",
+          "name": "例の帰り道",
+          "within": "1"
+        },
+        "value": "千代田区 → 杉並区（西へ約 11 km）"
+      }
+    ],
+    "executor": {
+      "name": "claude-code",
+      "version": "1"
+    },
+    "recordedFor": {
+      "testId": "tests/e2e/walk-home.e2e.ts::%E4%BE%8B%E3%81%AE%E5%B8%B0%E3%82%8A%E9%81%93%E3%82%92%E9%81%B8%E3%81%B6%E3%81%A8%E3%80%81%E8%B7%9D%E9%9B%A2%E3%83%BB%E6%99%82%E9%96%93%E3%83%BB%E3%82%AB%E3%83%AD%E3%83%AA%E3%83%BC%E3%81%AE%E8%A6%8B%E8%BE%BC%E3%81%BF%E3%81%8C%E5%87%BA%E3%82%8B",
+      "targetId": "web",
+      "instructionDigest": "a5adfd8a794edd2b55496fcd2024cd33e8d25f53b2157f23e2b9c9956d2515b0",
+      "paramsDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "summary": "「例の帰り道」で「千代田区 → 杉並区（西へ約 11 km）」を選びました。出発地は千代田区、目的地は杉並区になり、ミッション（13 km、3 時間 41 分、570 kcal）とチェックポイント 4 か所が表示されています。",
+    "startPath": "/?demo=1&tiles=off",
+    "endPath": "/?demo=1&tiles=off#from=139.75360,35.69400&to=139.63640,35.69950",
+    "endAnchors": [
+      {
+        "text": "千代田区のあたり"
+      },
+      {
+        "text": "杉並区のあたり"
+      },
+      {
+        "text": "地図をタップすると「目的地」を置きます。ピンはドラッグで動かせます。"
+      },
+      {
+        "role": "option",
+        "name": "選んでください"
+      },
+      {
+        "role": "option",
+        "name": "千代田区 → 杉並区（西へ約 11 km）",
+        "states": [
+          "selected"
+        ]
+      },
+      {
+        "text": "長距離ミッション"
+      },
+      {
+        "text": "道のりの目安"
+      },
+      {
+        "text": "13 km"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "text": "未設定"
+      },
+      {
+        "text": "地図をタップすると「出発地」を置きます。ピンはドラッグで動かせます。"
+      },
+      {
+        "role": "option",
+        "name": "選んでください",
+        "states": [
+          "selected"
+        ]
+      },
+      {
+        "role": "option",
+        "name": "千代田区 → 杉並区（西へ約 11 km）"
+      },
+      {
+        "text": "出発地と目的地を置くと、距離・時間・カロリーの見込みが出ます。"
+      },
+      {
+        "text": "経路ができると、つまみを動かして「いまここ」を進められます。"
+      },
+      {
+        "text": "経路ができると、経路の近くの避難所をチェックポイントとして並べます。"
+      },
+      {
+        "role": "combobox",
+        "name": "例の帰り道"
+      }
+    ],
+    "endWaitMs": 13558,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "b93245061dcbaaec974221ae88f9ac4352f8a87bb483c333786cf52334062732",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "606ce9e9783d79386289ad15530fb348e6495a904d57b8f759fc2a50b143a972",
+      "agentContextDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

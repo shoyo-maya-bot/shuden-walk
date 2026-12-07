@@ -90,6 +90,23 @@ VITE_TILE_ATTRIBUTION=&copy; <a href="https://www.openstreetmap.org/copyright">O
 - ビルドした `index.html` には CSP（読み込める先の制限）が入り、タイル・Overpass・ルーティングの URL から許可する先を自動で作ります。差し替えたらビルドし直してください。
 - 2 つ目のタイルとして、国土地理院の[地理院タイル（淡色地図）](https://maps.gsi.go.jp/development/ichiran.html)に右上で切り替えられます。
 
+### E2E テスト（画面の通しのテスト）
+
+[e2e](https://e2e.com/)（`e2e` パッケージ）で、画面の操作を通しで確かめます。`tests/e2e/` にあります。
+
+- 画面の操作は AI の手順（`agent.act("「例の帰り道」から、千代田区から杉並区へ帰る道を選ぶ")`）で書きます。結果は、要素の文字などを決まった方法（`expect`）で確かめます。AI の判定には任せません
+- AI が実際に行った操作は `.e2e/cache/` に記録され、コミットします。ふつうの実行（`npm run e2e`）と CI は記録を再生するだけで、**AI を呼びません**（記録を再生するだけの実行役にしているので、記録の無い手順も AI を呼ばずに失敗します）
+- 画面が変わって記録が合わなくなったら、`npm run e2e` は失敗します（`--strict-cache`）。手元で `npm run e2e:record` を実行すると、記録の合わない手順・記録の無い手順を AI（Claude Code）が今の画面で操作し直し、記録を作り直します。記録の差分はレビューしてからコミットします（全部作り直すときは先に `npx e2e cache clear`）
+- `?demo=1&tiles=off` で開き、テストの中で localhost 以外への通信を止めます。アプリから外部への通信が 0 件であることも確かめます。e2e の利用状況の送信（telemetry）も `E2E_TELEMETRY_DISABLED=1` で止めています
+- e2e は Node.js 22.22.3 以上（24 なら 24.8 以上）が要ります。Windows では WSL の中で動かします
+
+```bash
+npm run build
+npx @e2e-dev/web install chromium   # 初回だけ（e2e が使う版の Chromium）
+npm run e2e          # 記録の再生だけ（AI を呼ばない）
+npm run e2e:record   # 記録を作り直す（Claude Code にログインしておく。ANTHROPIC_API_KEY は渡さない）
+```
+
 ### スクリーンショットを撮り直す
 
 ```bash
@@ -172,6 +189,7 @@ flowchart LR
 | 周辺を探す（Overpass・押したときだけ・取得できないときはエラー。サンプルはデモだけ） | できている |
 | 国土地理院データの取り込みスクリプト（東京都 23 区） | できている |
 | テスト 84 件（ネットワークなし）・CI（Ubuntu / Windows）・Pages のデプロイ | できている（Actions はまだ GitHub で動かしていない） |
+| E2E テスト 3 件（例の帰り道・歩いてみる・周辺を探す。記録の再生で AI を呼ばない。CI は Ubuntu だけ） | できている |
 | 東京都 23 区以外の同梱データ | まだ（`shelters.config.json` に足せば取り込める） |
 | 終電の時刻 | 扱わない（実在の鉄道会社のデータは使わない方針） |
 | オフライン対応（PWA）・経路の保存 | まだ |
